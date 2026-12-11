@@ -182,8 +182,8 @@
     <string name="no_essay_answers">No essay answers found.</string>
     <string name="question">Question</string>
     <string name="student_answer">Student Answer</string>
-    <string name="maximum_points">Maximum Points: %1$d</string>
-    <string name="graded_score">Graded: %1$d / %2$d</string>
+    <string name="maximum_points">Maximum points: %1$.2f</string>
+    <string name="graded_score">Graded: %1$.2f / %2$.2f</string>
     <string name="points_earned">Points Earned</string>
     <string name="saving">Saving...</string>
     <string name="submit_grade">Submit Grade</string>

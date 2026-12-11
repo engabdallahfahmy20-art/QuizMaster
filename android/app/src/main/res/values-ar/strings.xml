@@ -191,7 +191,7 @@
     <string name="course_quizzes">اختبارات المادة الدراسية</string>
     <string name="create_quiz_description">إنشاء اختبار</string>
     <string name="no_course_quizzes">لا توجد اختبارات حتى الآن. أنشئ أول اختبار لك!</string>
-    <string name="duration_minutes">المدة: %1$d دقيقة</string>
+    <string name="duration_minutes">المدة: %1$f دقيقة</string>
     <string name="course_details">تفاصيل المادة الدراسية</string>
     <string name="course_id">رقم المادة</string>
     <string name="join_code">كود الانضمام</string>

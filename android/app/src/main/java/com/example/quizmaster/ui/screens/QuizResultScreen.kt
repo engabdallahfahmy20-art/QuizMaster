@@ -1,3 +1,4 @@
+
 package com.example.quizmaster.ui.screens
 
 import androidx.compose.foundation.background
@@ -13,7 +14,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,27 +30,35 @@ fun QuizResultScreen(
     attemptsRemaining: Int,
     onBackClick: () -> Unit
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+
     val isPending = status.equals("Pending", ignoreCase = true)
     val isPassed = status.equals("Passed", ignoreCase = true)
 
-    val primaryColor = Color(0xFF3157D5)
+    val primaryColor = colorScheme.primary
 
     val statusColor = when {
-        isPending -> Color(0xFFD97706)
-        isPassed -> Color(0xFF16A34A)
-        else -> Color(0xFFDC2626)
+        isPending -> colorScheme.secondary
+        isPassed -> colorScheme.tertiary
+        else -> colorScheme.error
     }
 
     val statusBackground = when {
-        isPending -> Color(0xFFFEF3C7)
-        isPassed -> Color(0xFFDCFCE7)
-        else -> Color(0xFFFEE2E2)
+        isPending -> colorScheme.secondaryContainer
+        isPassed -> colorScheme.tertiaryContainer
+        else -> colorScheme.errorContainer
+    }
+
+    val statusTextColor = when {
+        isPending -> colorScheme.onSecondaryContainer
+        isPassed -> colorScheme.onTertiaryContainer
+        else -> colorScheme.onErrorContainer
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF5F7FC))
+            .background(colorScheme.background)
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -93,7 +101,7 @@ fun QuizResultScreen(
             Text(
                 text = stringResource(R.string.answers_submitted_successfully),
                 fontSize = 16.sp,
-                color = Color.DarkGray
+                color = colorScheme.onSurface
             )
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -101,7 +109,7 @@ fun QuizResultScreen(
             Text(
                 text = stringResource(R.string.waiting_instructor_essay),
                 fontSize = 14.sp,
-                color = Color.Gray
+                color = colorScheme.onSurfaceVariant
             )
 
         } else if (!isPassed) {
@@ -125,7 +133,7 @@ fun QuizResultScreen(
         Text(
             text = quizTitle,
             fontSize = 17.sp,
-            color = Color.Gray
+            color = colorScheme.onSurfaceVariant
         )
 
         Spacer(modifier = Modifier.height(32.dp))
@@ -134,7 +142,7 @@ fun QuizResultScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Color.White
+                containerColor = colorScheme.surface
             ),
             elevation = CardDefaults.cardElevation(
                 defaultElevation = 4.dp
@@ -169,7 +177,7 @@ fun QuizResultScreen(
                     Text(
                         text = stringResource(R.string.quiz_waiting_grading),
                         fontSize = 15.sp,
-                        color = Color.Gray
+                        color = colorScheme.onSurfaceVariant
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -177,7 +185,7 @@ fun QuizResultScreen(
                     Text(
                         text = stringResource(R.string.final_result_after_grading),
                         fontSize = 14.sp,
-                        color = Color.Gray
+                        color = colorScheme.onSurfaceVariant
                     )
 
                 } else {
@@ -211,7 +219,7 @@ fun QuizResultScreen(
                     Text(
                         text = stringResource(R.string.your_score),
                         fontSize = 18.sp,
-                        color = Color.Gray
+                        color = colorScheme.onSurfaceVariant
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -226,7 +234,7 @@ fun QuizResultScreen(
                     Text(
                         text = stringResource(R.string.points),
                         fontSize = 13.sp,
-                        color = Color.Gray
+                        color = colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -241,7 +249,8 @@ fun QuizResultScreen(
                 .height(55.dp),
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = primaryColor
+                containerColor = primaryColor,
+                contentColor = colorScheme.onPrimary
             )
         ) {
             Text(

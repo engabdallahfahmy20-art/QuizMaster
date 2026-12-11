@@ -73,10 +73,12 @@ fun QuizTakingScreen(
     val latestTextAnswers by rememberUpdatedState(textAnswers)
     val latestOnSubmit by rememberUpdatedState(onSubmit)
 
-    val primaryColor = Color(0xFF3157D5)
-    val navy = Color(0xFF172554)
-    val backgroundColor = Color(0xFFF5F7FC)
-    val mutedColor = Color(0xFF64748B)
+    val colorScheme = MaterialTheme.colorScheme
+
+    val primaryColor = colorScheme.primary
+    val navy = colorScheme.onSurface
+    val backgroundColor = colorScheme.background
+    val mutedColor = colorScheme.onSurfaceVariant
 
     LaunchedEffect(durationMinutes) {
         while (remainingSeconds > 0 && !autoSubmitTriggered) {
@@ -134,7 +136,7 @@ fun QuizTakingScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(navy)
+                .background(primaryColor)
                 .padding(horizontal = 16.dp, vertical = 18.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -142,12 +144,12 @@ fun QuizTakingScreen(
                 onClick = onBackClick,
                 enabled = !isSubmitting && !isLoading,
                 shape = RoundedCornerShape(12.dp),
-                color = Color.White.copy(alpha = 0.15f)
+                color = colorScheme.onPrimary.copy(alpha = 0.15f)
             ) {
                 Icon(
                     imageVector = Icons.Default.ArrowBack,
                     contentDescription = stringResource(R.string.back),
-                    tint = Color.White,
+                    tint = colorScheme.onPrimary,
                     modifier = Modifier.padding(10.dp)
                 )
             }
@@ -159,7 +161,7 @@ fun QuizTakingScreen(
             ) {
                 Text(
                     text = quizTitle,
-                    color = Color.White,
+                    color = colorScheme.onPrimary,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1
@@ -169,7 +171,7 @@ fun QuizTakingScreen(
 
                 Text(
                     text = stringResource(R.string.quiz_in_progress),
-                    color = Color.White.copy(alpha = 0.7f),
+                    color = colorScheme.onPrimary.copy(alpha = 0.7f),
                     fontSize = 12.sp
                 )
             }
@@ -215,9 +217,9 @@ fun QuizTakingScreen(
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = if (timerWarning) {
-                            Color(0xFFFFEBEE)
+                            colorScheme.errorContainer
                         } else {
-                            Color(0xFFEAF0FF)
+                            colorScheme.primaryContainer
                         }
                     ) {
                         Row(
@@ -231,9 +233,9 @@ fun QuizTakingScreen(
                                 imageVector = Icons.Default.Timer,
                                 contentDescription = null,
                                 tint = if (timerWarning) {
-                                    Color(0xFFD32F2F)
+                                    colorScheme.error
                                 } else {
-                                    primaryColor
+                                    colorScheme.primary
                                 },
                                 modifier = Modifier.size(18.dp)
                             )
@@ -243,9 +245,9 @@ fun QuizTakingScreen(
                             Text(
                                 text = timerText,
                                 color = if (timerWarning) {
-                                    Color(0xFFD32F2F)
+                                    colorScheme.onErrorContainer
                                 } else {
-                                    primaryColor
+                                    colorScheme.onPrimaryContainer
                                 },
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp
@@ -264,7 +266,7 @@ fun QuizTakingScreen(
                         .fillMaxWidth()
                         .height(8.dp),
                     color = primaryColor,
-                    trackColor = Color(0xFFE0E5F0)
+                    trackColor = colorScheme.surfaceVariant
                 )
             }
         }
@@ -306,7 +308,7 @@ fun QuizTakingScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(
-                            containerColor = Color.White
+                            containerColor = colorScheme.surface
                         ),
                         elevation = CardDefaults.cardElevation(
                             defaultElevation = 2.dp
@@ -317,7 +319,7 @@ fun QuizTakingScreen(
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
-                                color = Color(0xFFEAF0FF)
+                                color = colorScheme.primaryContainer
                             ) {
                                 Text(
                                     text = stringResource(
@@ -328,7 +330,7 @@ fun QuizTakingScreen(
                                         horizontal = 12.dp,
                                         vertical = 7.dp
                                     ),
-                                    color = primaryColor,
+                                    color = colorScheme.onPrimaryContainer,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -371,14 +373,24 @@ fun QuizTakingScreen(
                                         Text(
                                             stringResource(
                                                 R.string.write_answer_here
-                                            )
+                                            ),
+                                            color = mutedColor
                                         )
                                     },
                                     shape = RoundedCornerShape(14.dp),
                                     colors = OutlinedTextFieldDefaults.colors(
+                                        focusedTextColor = colorScheme.onSurface,
+                                        unfocusedTextColor = colorScheme.onSurface,
+                                        disabledTextColor = mutedColor,
                                         focusedBorderColor = primaryColor,
-                                        unfocusedBorderColor = Color(0xFFD9E1F2),
-                                        cursorColor = primaryColor
+                                        unfocusedBorderColor = colorScheme.outline,
+                                        disabledBorderColor = colorScheme.outlineVariant,
+                                        focusedLabelColor = primaryColor,
+                                        unfocusedLabelColor = mutedColor,
+                                        cursorColor = primaryColor,
+                                        focusedContainerColor = colorScheme.surface,
+                                        unfocusedContainerColor = colorScheme.surface,
+                                        disabledContainerColor = colorScheme.surfaceVariant
                                     )
                                 )
                             } else {
@@ -400,9 +412,9 @@ fun QuizTakingScreen(
                                         shape = RoundedCornerShape(14.dp),
                                         colors = CardDefaults.cardColors(
                                             containerColor = if (selected) {
-                                                Color(0xFFEAF0FF)
+                                                colorScheme.primaryContainer
                                             } else {
-                                                Color(0xFFF8F9FC)
+                                                colorScheme.surfaceVariant
                                             }
                                         ),
                                         border = if (selected) {
@@ -413,7 +425,7 @@ fun QuizTakingScreen(
                                         } else {
                                             BorderStroke(
                                                 1.dp,
-                                                Color(0xFFEDF0F6)
+                                                colorScheme.outlineVariant
                                             )
                                         }
                                     ) {
@@ -442,7 +454,11 @@ fun QuizTakingScreen(
 
                                             Text(
                                                 text = option.text,
-                                                color = navy,
+                                                color = if (selected) {
+                                                    colorScheme.onPrimaryContainer
+                                                } else {
+                                                    colorScheme.onSurfaceVariant
+                                                },
                                                 fontSize = 15.sp,
                                                 modifier = Modifier.weight(1f)
                                             )
@@ -469,7 +485,7 @@ fun QuizTakingScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Color.White)
+                        .background(colorScheme.surface)
                         .padding(horizontal = 20.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -488,7 +504,11 @@ fun QuizTakingScreen(
                         shape = RoundedCornerShape(14.dp),
                         border = BorderStroke(
                             1.dp,
-                            Color(0xFFD9E1F2)
+                            colorScheme.outline
+                        ),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = primaryColor,
+                            disabledContentColor = mutedColor
                         )
                     ) {
                         Text(
@@ -508,7 +528,8 @@ fun QuizTakingScreen(
                             enabled = !isSubmitting && !isLoading,
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = primaryColor
+                                containerColor = primaryColor,
+                                contentColor = colorScheme.onPrimary
                             )
                         ) {
                             Text(
@@ -534,7 +555,10 @@ fun QuizTakingScreen(
                                             ),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF159B70)
+                                containerColor = colorScheme.tertiary,
+                                contentColor = colorScheme.onTertiary,
+                                disabledContainerColor = colorScheme.surfaceVariant,
+                                disabledContentColor = colorScheme.onSurfaceVariant
                             )
                         ) {
                             Icon(
