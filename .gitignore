@@ -1,0 +1,29 @@
+# Android Studio
+.idea/
+*.iml
+.gradle/
+**/build/
+local.properties
+
+# Kotlin / Gradle
+.kotlin/
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+*.keystore
+*.jks

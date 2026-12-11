@@ -1,0 +1,112 @@
+USE QuizMaster;
+GO
+
+CREATE TABLE Users (
+UserId INT IDENTITY(1,1) PRIMARY KEY,
+FullName NVARCHAR(100) NOT NULL,
+Email NVARCHAR(255) NOT NULL UNIQUE,
+PasswordHash NVARCHAR(255) NOT NULL,
+Role NVARCHAR(20) NOT NULL
+CHECK (Role IN ('Student', 'Instructor')),
+CreatedAt DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+);
+GO
+
+CREATE TABLE Courses (
+CourseId INT IDENTITY(1,1) PRIMARY KEY,
+InstructorId INT NOT NULL,
+CourseName NVARCHAR(150) NOT NULL,
+JoinCode NVARCHAR(20) NOT NULL UNIQUE,
+CreatedAt DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+CONSTRAINT FK_Courses_Users
+FOREIGN KEY (InstructorId) REFERENCES Users(UserId)
+);
+GO
+
+CREATE TABLE Enrollments (
+EnrollmentId INT IDENTITY(1,1) PRIMARY KEY,
+StudentId INT NOT NULL,
+CourseId INT NOT NULL,
+EnrolledAt DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+CONSTRAINT FK_Enrollments_Users
+FOREIGN KEY (StudentId) REFERENCES Users(UserId),
+CONSTRAINT FK_Enrollments_Courses
+FOREIGN KEY (CourseId) REFERENCES Courses(CourseId),
+CONSTRAINT UQ_Enrollments_Student_Course
+UNIQUE (StudentId, CourseId)
+);
+GO
+
+CREATE TABLE Quizzes (
+QuizId INT IDENTITY(1,1) PRIMARY KEY,
+CourseId INT NOT NULL,
+Title NVARCHAR(150) NOT NULL,
+Description NVARCHAR(500) NULL,
+DurationMinutes INT NOT NULL CHECK (DurationMinutes > 0),
+AllowMultipleAttempts BIT NOT NULL DEFAULT 0,
+IsPublished BIT NOT NULL DEFAULT 0,
+CreatedAt DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+CONSTRAINT FK_Quizzes_Courses
+FOREIGN KEY (CourseId) REFERENCES Courses(CourseId)
+);
+GO
+
+CREATE TABLE Questions (
+QuestionId INT IDENTITY(1,1) PRIMARY KEY,
+QuizId INT NOT NULL,
+QuestionText NVARCHAR(MAX) NOT NULL,
+QuestionType NVARCHAR(20) NOT NULL
+CHECK (QuestionType IN ('MCQ', 'TrueFalse')),
+Points DECIMAL(6,2) NOT NULL DEFAULT 1
+CHECK (Points > 0),
+QuestionOrder INT NOT NULL,
+CONSTRAINT FK_Questions_Quizzes
+FOREIGN KEY (QuizId) REFERENCES Quizzes(QuizId),
+CONSTRAINT UQ_Questions_Quiz_Order
+UNIQUE (QuizId, QuestionOrder)
+);
+GO
+
+CREATE TABLE Options (
+OptionId INT IDENTITY(1,1) PRIMARY KEY,
+QuestionId INT NOT NULL,
+OptionText NVARCHAR(500) NOT NULL,
+IsCorrect BIT NOT NULL DEFAULT 0,
+CONSTRAINT FK_Options_Questions
+FOREIGN KEY (QuestionId) REFERENCES Questions(QuestionId)
+);
+GO
+
+CREATE TABLE Attempts (
+AttemptId INT IDENTITY(1,1) PRIMARY KEY,
+QuizId INT NOT NULL,
+StudentId INT NOT NULL,
+StartedAt DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+SubmittedAt DATETIME2 NULL,
+Score DECIMAL(8,2) NULL,
+IsSubmitted BIT NOT NULL DEFAULT 0,
+CONSTRAINT FK_Attempts_Quizzes
+FOREIGN KEY (QuizId) REFERENCES Quizzes(QuizId),
+CONSTRAINT FK_Attempts_Users
+FOREIGN KEY (StudentId) REFERENCES Users(UserId)
+);
+GO
+
+CREATE TABLE AttemptAnswers (
+AttemptAnswerId INT IDENTITY(1,1) PRIMARY KEY,
+AttemptId INT NOT NULL,
+QuestionId INT NOT NULL,
+SelectedOptionId INT NULL,
+IsCorrect BIT NULL,
+PointsEarned DECIMAL(6,2) NULL,
+AnsweredAt DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+CONSTRAINT FK_AttemptAnswers_Attempts
+FOREIGN KEY (AttemptId) REFERENCES Attempts(AttemptId),
+CONSTRAINT FK_AttemptAnswers_Questions
+FOREIGN KEY (QuestionId) REFERENCES Questions(QuestionId),
+CONSTRAINT FK_AttemptAnswers_Options
+FOREIGN KEY (SelectedOptionId) REFERENCES Options(OptionId),
+CONSTRAINT UQ_AttemptAnswers_Attempt_Question
+UNIQUE (AttemptId, QuestionId)
+);
+GO
