@@ -1,4 +1,3 @@
-
 package com.example.quizmaster.ui.screens
 
 import android.content.Context
@@ -32,15 +31,6 @@ import java.io.FileOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.xml.sax.helpers.AttributesImpl
-
-private val ReportBlue = Color(0xFF3159A8)
-private val ReportDark = Color(0xFF172554)
-private val ReportBackground = Color(0xFFF3F6FC)
-private val ReportMuted = Color(0xFF64748B)
-private val ReportBorder = Color(0xFFE5EAF3)
-private val ReportLightBlue = Color(0xFFE8EFFF)
-private val ReportGreen = Color(0xFF15803D)
-private val ReportOrange = Color(0xFFB45309)
 
 private enum class ReportType(
     val title: String,
@@ -85,6 +75,15 @@ fun ReportsScreen(
     onBackClick: () -> Unit
 ) {
     val context = LocalContext.current
+    val colorScheme = MaterialTheme.colorScheme
+
+    val ReportBlue = colorScheme.primary
+    val ReportDark = colorScheme.onSurface
+    val ReportBackground = colorScheme.background
+    val ReportMuted = colorScheme.onSurfaceVariant
+    val ReportBorder = colorScheme.outlineVariant
+    val ReportLightBlue = colorScheme.secondaryContainer
+    val ReportGreen = Color(0xFF15803D)
 
     var selectedReport by remember {
         mutableStateOf(ReportType.OVERALL)
@@ -139,7 +138,7 @@ fun ReportsScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.White
+                    containerColor = colorScheme.surface
                 )
             )
         }
@@ -161,7 +160,7 @@ fun ReportsScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(21.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = ReportDark
+                    containerColor = colorScheme.primaryContainer
                 )
             ) {
                 Row(
@@ -179,28 +178,28 @@ fun ReportsScreen(
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.4.sp,
-                            color = Color.White.copy(alpha = 0.7f)
+                            color = colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
                         )
 
                         Text(
                             "Your platform data,\none clear picture.",
                             fontSize = 21.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color.White,
+                            color = colorScheme.onPrimaryContainer,
                             lineHeight = 27.sp
                         )
 
                         Text(
                             "Select a report and export it as PDF or Excel.",
                             fontSize = 10.sp,
-                            color = Color.White.copy(alpha = 0.8f)
+                            color = colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                         )
                     }
 
                     Icon(
                         Icons.Default.Analytics,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(49.dp)
                     )
                 }
@@ -312,7 +311,7 @@ fun ReportsScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(17.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = Color.White
+                        containerColor = colorScheme.surface
                     ),
                     border = BorderStroke(1.dp, ReportBorder)
                 ) {
@@ -422,7 +421,11 @@ fun ReportsScreen(
                                     selectedReport.title,
                                     reportRows
                                 )
-                                shareReport(context, file, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                                shareReport(
+                                    context,
+                                    file,
+                                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                                )
                             } catch (e: Exception) {
                                 Toast.makeText(
                                     context,
@@ -503,7 +506,7 @@ fun ReportsScreen(
             Card(
                 shape = RoundedCornerShape(14.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = Color(0xFFFFF7E8)
+                    containerColor = colorScheme.tertiaryContainer
                 )
             ) {
                 Row(
@@ -514,13 +517,13 @@ fun ReportsScreen(
                     Icon(
                         Icons.Default.Info,
                         contentDescription = null,
-                        tint = ReportOrange,
+                        tint = colorScheme.onTertiaryContainer,
                         modifier = Modifier.size(19.dp)
                     )
                     Text(
                         "Student performance details require a dedicated Admin API. This screen only exports data currently available through the Admin endpoints.",
                         fontSize = 10.sp,
-                        color = ReportDark,
+                        color = colorScheme.onTertiaryContainer,
                         lineHeight = 16.sp
                     )
                 }
@@ -593,11 +596,15 @@ private fun SummaryCard(
     value: String,
     icon: ImageVector
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+
     Card(
         modifier = modifier.height(94.dp),
         shape = RoundedCornerShape(15.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, ReportBorder)
+        colors = CardDefaults.cardColors(
+            containerColor = colorScheme.surface
+        ),
+        border = BorderStroke(1.dp, colorScheme.outlineVariant)
     ) {
         Column(
             modifier = Modifier
@@ -608,20 +615,21 @@ private fun SummaryCard(
             Icon(
                 icon,
                 contentDescription = null,
-                tint = ReportBlue,
+                tint = colorScheme.primary,
                 modifier = Modifier.size(21.dp)
             )
+
             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
                     value,
                     fontSize = 19.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = ReportDark
+                    color = colorScheme.onSurface
                 )
                 Text(
                     title,
                     fontSize = 10.sp,
-                    color = ReportMuted
+                    color = colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -634,17 +642,23 @@ private fun ReportTypeCard(
     selected: Boolean,
     onClick: () -> Unit
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(15.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (selected) ReportLightBlue else Color.White
+            containerColor = if (selected) {
+                colorScheme.secondaryContainer
+            } else {
+                colorScheme.surface
+            }
         ),
         border = BorderStroke(
             if (selected) 1.5.dp else 1.dp,
-            if (selected) ReportBlue else ReportBorder
+            if (selected) colorScheme.primary else colorScheme.outlineVariant
         )
     ) {
         Row(
@@ -656,13 +670,17 @@ private fun ReportTypeCard(
             Surface(
                 modifier = Modifier.size(42.dp),
                 shape = RoundedCornerShape(12.dp),
-                color = if (selected) Color.White else ReportLightBlue
+                color = if (selected) {
+                    colorScheme.surface
+                } else {
+                    colorScheme.secondaryContainer
+                }
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         report.icon,
                         contentDescription = null,
-                        tint = ReportBlue,
+                        tint = colorScheme.primary,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -678,12 +696,12 @@ private fun ReportTypeCard(
                     report.title,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = ReportDark
+                    color = colorScheme.onSurface
                 )
                 Text(
                     report.description,
                     fontSize = 10.sp,
-                    color = ReportMuted
+                    color = colorScheme.onSurfaceVariant
                 )
             }
 
@@ -691,14 +709,14 @@ private fun ReportTypeCard(
                 Icon(
                     Icons.Default.CheckCircle,
                     contentDescription = "Selected",
-                    tint = ReportBlue,
+                    tint = colorScheme.primary,
                     modifier = Modifier.size(21.dp)
                 )
             } else {
                 Icon(
                     Icons.Default.ChevronRight,
                     contentDescription = null,
-                    tint = ReportMuted
+                    tint = colorScheme.onSurfaceVariant
                 )
             }
         }
