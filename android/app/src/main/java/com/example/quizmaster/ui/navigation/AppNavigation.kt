@@ -1,40 +1,48 @@
 
 package com.example.quizmaster.ui.navigation
-
+import android.annotation.SuppressLint
+import com.example.quizmaster.R
+import androidx.compose.ui.res.stringResource
+import com.example.quizmaster.model.StudentCourse
+import com.example.quizmaster.model.CourseQuiz
+import com.example.quizmaster.model.AvailableCourse
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ProcessLifecycleOwner
 import android.widget.Toast
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.quizmaster.viewmodel.LoginViewModel
+import com.example.quizmaster.viewmodel.RegisterViewModel
+import com.example.quizmaster.viewmodel.StudentCoursesViewModel
+import com.example.quizmaster.viewmodel.StudentLearningViewModel
+import com.example.quizmaster.viewmodel.SessionViewModel
+import androidx.activity.compose.BackHandler
+import com.example.quizmaster.viewmodel.QuizAttemptViewModel
+import com.example.quizmaster.viewmodel.AdminViewModel
+import com.example.quizmaster.viewmodel.InstructorViewModel
 import androidx.compose.ui.platform.LocalContext
-import com.example.quizmaster.data.local.TokenManager
-import com.example.quizmaster.data.remote.ApiHelper
 import com.example.quizmaster.data.remote.LoginRequest
 import com.example.quizmaster.data.remote.JoinCourseRequest
-import com.example.quizmaster.data.remote.CreateCourseRequest
 import com.example.quizmaster.data.remote.CourseDetailsDto
 import com.example.quizmaster.data.remote.StartAttemptRequest
-import com.example.quizmaster.data.remote.SubmitAnswerDto
-import com.example.quizmaster.data.remote.SubmitAttemptRequest
 import com.example.quizmaster.data.remote.InstructorCourseDto
-import com.example.quizmaster.data.remote.QuizDto
-import com.example.quizmaster.data.remote.CreateQuizRequest
-import com.example.quizmaster.data.remote.CreateQuestionRequest
-import com.example.quizmaster.data.remote.CreateOptionRequest
-import com.example.quizmaster.data.remote.InstructorQuestionRowDto
+import com.example.quizmaster.model.Quiz
+import com.example.quizmaster.model.Question
 import com.example.quizmaster.data.remote.CourseProgressResponse
 import com.example.quizmaster.data.remote.StudentResultDto
 import com.example.quizmaster.data.remote.InstructorResultDto
 import com.example.quizmaster.data.remote.EssaySubmissionDto
 import com.example.quizmaster.data.remote.EssayAnswerDetailDto
 import com.example.quizmaster.data.remote.GradeEssayRequest
-import com.example.quizmaster.data.remote.AdminInstructorDto
-import com.example.quizmaster.data.remote.CreateInstructorRequest
+import com.example.quizmaster.model.Instructor
 import com.example.quizmaster.data.remote.UpdateInstructorStatusRequest
 import com.example.quizmaster.ui.screens.*
-import kotlinx.coroutines.launch
-import com.example.quizmaster.data.remote.UpdateQuestionRequest
 import com.example.quizmaster.data.remote.ReorderQuestionsRequest
 import com.example.quizmaster.data.remote.RegisterRequest
-import com.example.quizmaster.data.remote.AdminStudentDto
+import com.example.quizmaster.model.Student
 import com.example.quizmaster.data.remote.UpdateStudentStatusRequest
 import com.example.quizmaster.ui.screens.AdminStudentsScreen
 import com.example.quizmaster.data.remote.AdminCourseManagementDto
@@ -80,318 +88,249 @@ private enum class AppScreen {
     QuizResult
 }
 
+@SuppressLint("LocalContextGetResourceValueCall")
 @Composable
 fun AppNavigation(
     selectedTheme: String,
     onThemeChange: (String) -> Unit,
     selectedLanguage: String,
-    onLanguageChange: (String) -> Unit
+    onLanguageChange: (String) -> Unit,
+    sessionViewModel: SessionViewModel
 ) {
     val context = LocalContext.current
-    val api = remember { ApiHelper.getApiService(context) }
-    val tokenManager = remember { TokenManager(context) }
-    val scope = rememberCoroutineScope()
+    val loginViewModel: LoginViewModel = viewModel()
+    val loginUiState by loginViewModel.uiState.collectAsState()
+    val registerViewModel: RegisterViewModel = viewModel()
+    val registerUiState by registerViewModel.uiState.collectAsState()
+    val studentCoursesViewModel: StudentCoursesViewModel = viewModel()
+    val studentCoursesUiState by studentCoursesViewModel.uiState.collectAsState()
+    val studentLearningViewModel: StudentLearningViewModel = viewModel()
+    val studentLearningUiState by studentLearningViewModel.uiState.collectAsState()
+    val sessionUiState by sessionViewModel.uiState.collectAsState()
+    val quizAttemptViewModel: QuizAttemptViewModel = viewModel()
+    val adminViewModel: AdminViewModel = viewModel()
+    val instructorViewModel: InstructorViewModel = viewModel()
+    val instructorUiState by instructorViewModel.uiState.collectAsState()
+    val adminUiState by adminViewModel.uiState.collectAsState()
+    val quizAttemptUiState by quizAttemptViewModel.uiState.collectAsState()
+    val selectedInstructorCourse = instructorUiState.selectedCourse
+    val selectedQuiz = instructorUiState.selectedQuiz
+    val selectedEssaySubmission = instructorUiState.selectedEssaySubmission
+    val isSelectingCourseForQuiz = instructorUiState.isSelectingCourseForQuiz
+    val isStudentQuiz = quizAttemptUiState.isStudentQuiz
+
+
+
+    LaunchedEffect(studentCoursesUiState.message) {
+        if (studentCoursesUiState.message.isNotBlank()) {
+            Toast.makeText(context, studentCoursesUiState.message, Toast.LENGTH_LONG).show()
+            studentCoursesViewModel.clearMessage()
+        }
+    }
+
+    LaunchedEffect(studentLearningUiState.errorMessage) {
+        studentLearningUiState.errorMessage?.let { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            studentLearningViewModel.clearError()
+        }
+    }
 
     var currentScreen by remember {
         mutableStateOf(AppScreen.Welcome)
+    }
+    DisposableEffect(
+        currentScreen,
+        quizAttemptUiState.attemptId,
+        quizAttemptUiState.isSubmitting,
+        isStudentQuiz
+    ) {
+        val observer = LifecycleEventObserver { _, event ->
+
+            if (
+                event == Lifecycle.Event.ON_STOP &&
+                currentScreen == AppScreen.QuizTaking &&
+                isStudentQuiz &&
+                quizAttemptUiState.attemptId != null &&
+                !quizAttemptUiState.isSubmitting
+            ) {
+                quizAttemptViewModel.reportQuizViolation("APP_BACKGROUND")
+            }
+        }
+
+        val lifecycle = ProcessLifecycleOwner.get().lifecycle
+        lifecycle.addObserver(observer)
+
+        onDispose {
+            lifecycle.removeObserver(observer)
+        }
     }
 
     var previousScreen by remember {
         mutableStateOf(AppScreen.Welcome)
     }
 
-    var checkingSession by remember {
-        mutableStateOf(true)
+    BackHandler(enabled = true) {
+        currentScreen = when (currentScreen) {
+
+            AppScreen.Welcome -> AppScreen.Welcome
+
+            AppScreen.Login -> AppScreen.Welcome
+            AppScreen.Register -> AppScreen.Login
+
+            AppScreen.StudentHome -> AppScreen.StudentHome
+            AppScreen.StudentCourses -> AppScreen.StudentHome
+            AppScreen.StudentQuizzes -> AppScreen.StudentHome
+            AppScreen.StudentResults -> AppScreen.StudentHome
+            AppScreen.StudentProgress -> AppScreen.StudentHome
+
+            AppScreen.CourseDetails -> AppScreen.StudentCourses
+            AppScreen.CourseQuizzes -> AppScreen.CourseDetails
+
+            AppScreen.InstructorHome -> AppScreen.InstructorHome
+            AppScreen.InstructorCourses -> {
+                if (isSelectingCourseForQuiz) {
+                    instructorViewModel.setSelectingCourseForQuiz(false)
+                }
+                AppScreen.InstructorHome
+            }
+            AppScreen.InstructorCourseDetails -> AppScreen.InstructorCourses
+            AppScreen.InstructorCourseQuizzes -> AppScreen.InstructorCourseDetails
+            AppScreen.InstructorQuizzes -> AppScreen.InstructorHome
+            AppScreen.InstructorQuizQuestions -> AppScreen.InstructorQuizzes
+            AppScreen.InstructorProgress -> AppScreen.InstructorCourses
+            AppScreen.InstructorResults -> AppScreen.InstructorHome
+            AppScreen.InstructorEssaySubmissions -> AppScreen.InstructorQuizzes
+            AppScreen.InstructorEssayAnswers -> AppScreen.InstructorEssaySubmissions
+
+            AppScreen.AdminHome -> AppScreen.AdminHome
+            AppScreen.AdminActivities -> AppScreen.AdminHome
+            AppScreen.AdminStudents -> AppScreen.AdminHome
+            AppScreen.AdminCourses -> AppScreen.AdminHome
+            AppScreen.AdminCourseDetails -> AppScreen.AdminCourses
+            AppScreen.Reports -> AppScreen.AdminHome
+            AppScreen.CreateInstructor -> AppScreen.AdminHome
+
+            AppScreen.CreateCourse -> AppScreen.InstructorHome
+            AppScreen.CreateQuiz -> AppScreen.InstructorQuizzes
+
+            AppScreen.QuizTaking -> {
+                if (isStudentQuiz) AppScreen.StudentQuizzes
+                else AppScreen.CourseQuizzes
+            }
+
+            AppScreen.QuizResult -> {
+                if (isStudentQuiz) AppScreen.StudentQuizzes
+                else AppScreen.CourseQuizzes
+            }
+
+            AppScreen.Settings,
+            AppScreen.Account -> previousScreen
+        }
     }
 
-    var loggedInUserName by remember {
-        mutableStateOf("User")
+    LaunchedEffect(studentCoursesUiState.courseDetailsLoaded) {
+        if (studentCoursesUiState.courseDetailsLoaded) currentScreen = AppScreen.CourseDetails
     }
 
-    var loggedInUserEmail by remember {
-        mutableStateOf("")
-    }
-
-    var loggedInUserRole by remember {
-        mutableStateOf("")
-    }
-
-    // Admin states
-    var adminInstructors by remember {
-        mutableStateOf<List<AdminInstructorDto>>(emptyList())
-    }
-
-    var adminLoading by remember {
-        mutableStateOf(false)
-    }
-
-    var adminMessage by remember {
-        mutableStateOf("")
-    }
-
-    var creatingInstructor by remember {
-        mutableStateOf(false)
-    }
-
-    var adminStudents by remember {
-        mutableStateOf<List<AdminStudentDto>>(emptyList())
-    }
-
-    var adminStudentsLoading by remember {
-        mutableStateOf(false)
-    }
-
-    var adminStudentsMessage by remember {
-        mutableStateOf("")
-    }
-
-    var adminStudentSearch by remember {
-        mutableStateOf("")
-    }
-
-    // Student and instructor states
-    var courses by remember {
-        mutableStateOf(emptyList<StudentCourse>())
-    }
-
-    var quizzesTakenCount by remember {
-        mutableIntStateOf(0)
-    }
-
-    var instructorCourses by remember {
-        mutableStateOf(emptyList<InstructorCourseDto>())
-    }
-
-    var instructorCoursesCount by remember {
-        mutableIntStateOf(0)
-    }
-
-    var instructorPublishedQuizzesCount by remember {
-        mutableIntStateOf(0)
-    }
-
-    var selectedCourse by remember {
-        mutableStateOf<CourseDetailsDto?>(null)
-    }
-
-    var availableCourses by remember {
-        mutableStateOf<List<AvailableCourse>>(emptyList())
-    }
-
-    var isStudentQuiz by remember {
-        mutableStateOf(false)
-    }
-
-    var selectedInstructorCourse by remember {
-        mutableStateOf<InstructorCourseDto?>(null)
-    }
-
-    var isSelectingCourseForQuiz by remember {
-        mutableStateOf(false)
-    }
-
-    var quizzes by remember {
-        mutableStateOf(emptyList<CourseQuiz>())
-    }
-
-    var studentResults by remember {
-        mutableStateOf<List<StudentResultDto>>(emptyList())
-    }
-
-    var instructorQuizzes by remember {
-        mutableStateOf(emptyList<QuizDto>())
-    }
-
-    var studentQuizzes by remember {
-        mutableStateOf(emptyList<QuizDto>())
-    }
-
-    var selectedQuiz by remember {
-        mutableStateOf<CourseQuiz?>(null)
-    }
-
-    var savingQuestion by remember {
-        mutableStateOf(false)
-    }
-
-    var questionMessage by remember {
-        mutableStateOf("")
-    }
-
-    var questions by remember {
-        mutableStateOf(emptyList<QuizQuestion>())
-    }
-
-    var instructorQuestions by remember {
-        mutableStateOf<List<InstructorQuestionRowDto>>(emptyList())
-    }
-
-    var loadingInstructorQuestions by remember {
-        mutableStateOf(false)
-    }
-
-    var currentAttemptId by remember {
-        mutableIntStateOf(0)
-    }
-
-    var quizResultScore by remember {
-        mutableDoubleStateOf(0.0)
-    }
-
-    var quizResultTotalPoints by remember {
-        mutableDoubleStateOf(0.0)
-    }
-
-    var quizResultPassed by remember {
-        mutableStateOf(false)
-    }
-
-    var courseProgress by remember {
-        mutableStateOf<CourseProgressResponse?>(null)
-    }
-
-    var progressError by remember {
-        mutableStateOf("")
-    }
-
-    var quizAttemptsRemaining by remember {
-        mutableIntStateOf(0)
-    }
-
-    var completedQuizTitle by remember {
-        mutableStateOf("")
-    }
-
-    var loading by remember {
-        mutableStateOf(false)
-    }
-
-    var loginError by remember {
-        mutableStateOf("")
-    }
-
-    var courseMessage by remember {
-        mutableStateOf("")
-    }
-
-    var quizMessage by remember {
-        mutableStateOf("")
-    }
-
-    var instructorResults by remember {
-        mutableStateOf<List<InstructorResultDto>>(emptyList())
-    }
-
-    var essaySubmissions by remember {
-        mutableStateOf(emptyList<EssaySubmissionDto>())
-    }
-
-    var loadingEssaySubmissions by remember {
-        mutableStateOf(false)
-    }
-
-    var selectedEssaySubmission by remember {
-        mutableStateOf<EssaySubmissionDto?>(null)
-    }
-
-    var essaySubmissionsError by remember {
-        mutableStateOf("")
-    }
-
-    var essayAnswers by remember {
-        mutableStateOf(emptyList<EssayAnswerDetailDto>())
-    }
-
-    var loadingEssayAnswers by remember {
-        mutableStateOf(false)
+    LaunchedEffect(studentCoursesUiState.courseQuizzesLoaded) {
+        if (studentCoursesUiState.courseQuizzesLoaded) currentScreen = AppScreen.CourseQuizzes
     }
 
 
-    var savingEssayGrade by remember {
-        mutableStateOf(false)
+    // The authenticated identity is owned by SessionViewModel; navigation only observes it.
+    val checkingSession = sessionUiState.isCheckingSession
+    val loggedInUserName = sessionUiState.session?.name ?: "User"
+    val loggedInUserEmail = sessionUiState.session?.email.orEmpty()
+    val loggedInUserRole = sessionUiState.session?.role.orEmpty()
+
+    // Admin screen state is owned by AdminViewModel; navigation only exposes read-only values.
+    val adminInstructors = adminUiState.instructors
+    val adminLoading = adminUiState.isLoading
+    val adminMessage = adminUiState.message.orEmpty()
+    val creatingInstructor = adminUiState.isCreatingInstructor
+    val adminStudents = adminUiState.students
+    val adminStudentsLoading = adminUiState.isLoading
+    val adminStudentsMessage = adminUiState.message.orEmpty()
+    val adminStudentSearch = adminUiState.search
+
+    // Instructor feature data is observed directly from InstructorViewModel.
+    val instructorCourses = instructorUiState.courses
+    val instructorCoursesCount = instructorCourses.size
+    val instructorPublishedQuizzesCount = instructorUiState.publishedQuizzesCount
+    val instructorQuizzes = instructorUiState.quizzes
+    val instructorQuestions = instructorUiState.questions
+    val loadingInstructorQuestions = instructorUiState.isLoading && instructorQuestions.isEmpty()
+    val courseProgress = instructorUiState.courseProgress
+    val progressError = instructorUiState.message.orEmpty()
+    val instructorResults = instructorUiState.results
+    val essaySubmissions = instructorUiState.essaySubmissions
+    val loadingEssaySubmissions = instructorUiState.isLoading && essaySubmissions.isEmpty()
+    val essayAnswers = instructorUiState.essayAnswers
+    val loadingEssayAnswers = instructorUiState.isLoading && essayAnswers.isEmpty()
+    val loading = instructorUiState.isLoading
+
+    val adminCourses = adminUiState.courses
+    val adminCourseUpdatingId = adminUiState.updatingCourseId
+    val selectedAdminCourseDetails = adminUiState.selectedCourseDetails
+    val adminCourseDetailsLoading = adminUiState.isLoading
+    val adminCoursesLoading = adminUiState.isLoading
+    val adminCoursesMessage = adminUiState.message.orEmpty()
+    val adminDashboardStats = adminUiState.dashboardStats
+    val adminDashboardLoading = adminUiState.isLoading
+    val adminDashboardMessage = adminUiState.message.orEmpty()
+    val adminRecentActivities = adminUiState.recentActivities
+
+    LaunchedEffect(adminUiState.message) {
+        adminUiState.message?.let { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            adminViewModel.clearMessage()
+        }
     }
 
-    var quizResultStatus by remember {
-        mutableStateOf("Failed")
+
+    LaunchedEffect(instructorUiState.message) {
+        instructorUiState.message?.let { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            instructorViewModel.clearMessage()
+        }
     }
 
-    var adminCourses by remember {
-        mutableStateOf<List<AdminCourseManagementDto>>(emptyList())
+    LaunchedEffect(instructorUiState.quizCreated) {
+        if (instructorUiState.quizCreated) {
+            currentScreen = AppScreen.InstructorQuizzes
+            Toast.makeText(context, context.getString(R.string.quiz_created_successfully), Toast.LENGTH_SHORT).show()
+            instructorViewModel.consumeQuizCreated()
+        }
     }
 
-    var adminCourseUpdatingId by remember {
-        mutableStateOf<Int?>(null)
+    LaunchedEffect(instructorUiState.courseCreated) {
+        if (instructorUiState.courseCreated) {
+            currentScreen = AppScreen.InstructorHome
+            Toast.makeText(context, context.getString(R.string.course_created_successfully), Toast.LENGTH_SHORT).show()
+            instructorViewModel.consumeCourseCreated()
+        }
     }
-
-    var selectedAdminCourseDetails by remember {
-        mutableStateOf<AdminCourseDetailsResponse?>(null)
-    }
-
-    var adminCourseDetailsLoading by remember {
-        mutableStateOf(false)
-    }
-
-    var adminCoursesLoading by remember {
-        mutableStateOf(false)
-    }
-
-    var adminCoursesMessage by remember {
-        mutableStateOf("")
-    }
-    // Admin states
-    var adminDashboardStats by remember {
-        mutableStateOf<AdminDashboardStatsDto?>(null)
-    }
-
-    var adminDashboardLoading by remember {
-        mutableStateOf(false)
-    }
-
-    var adminDashboardMessage by remember {
-        mutableStateOf("")
-    }
-
-    var adminRecentActivities by remember {
-        mutableStateOf<List<AdminActivityDto>>(emptyList())
-    }
-
 
     fun logout() {
-        scope.launch {
-            try {
-                tokenManager.clearToken()
+        sessionViewModel.logout()
+    }
 
-                loggedInUserName = "User"
-                loggedInUserEmail = ""
-                loggedInUserRole = ""
+    LaunchedEffect(sessionUiState.logoutCompleted) {
+        if (sessionUiState.logoutCompleted) {
+            adminViewModel.resetForLogout()
+            instructorViewModel.resetForLogout()
+            quizAttemptViewModel.resetForLogout()
+            previousScreen = AppScreen.Welcome
+            currentScreen = AppScreen.Welcome
+            Toast.makeText(context, context.getString(R.string.logged_out_successfully), Toast.LENGTH_SHORT).show()
+            sessionViewModel.onLogoutResultHandled()
+        }
+    }
 
-                adminInstructors = emptyList()
-                adminStudents = emptyList()
-                adminCourses = emptyList()
-                adminRecentActivities = emptyList()
-                adminDashboardStats = null
-
-                adminMessage = ""
-                adminStudentsMessage = ""
-                adminCoursesMessage = ""
-                adminDashboardMessage = ""
-
-                previousScreen = AppScreen.Welcome
-                currentScreen = AppScreen.Welcome
-
-                Toast.makeText(
-                    context,
-                    "Logged out successfully",
-                    Toast.LENGTH_SHORT
-                ).show()
-
-            } catch (e: Exception) {
-                Toast.makeText(
-                    context,
-                    "Logout failed: ${e.message}",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
+    LaunchedEffect(sessionUiState.errorMessage) {
+        sessionUiState.errorMessage?.let { message ->
+            Toast.makeText(context, context.getString(R.string.session_error, message), Toast.LENGTH_LONG).show()
+            sessionViewModel.onLogoutResultHandled()
         }
     }
 
@@ -400,59 +339,12 @@ fun AppNavigation(
     // =====================================
 
     fun loadAdminInstructors() {
-        scope.launch {
-            adminLoading = true
-            adminMessage = ""
-
-            try {
-                val response = api.getAdminInstructors()
-
-                if (response.isSuccessful) {
-                    adminInstructors =
-                        response.body()?.instructors ?: emptyList()
-                } else {
-                    adminMessage = response.errorBody()?.string()
-                        ?: "Failed to load instructors"
-                }
-            } catch (e: Exception) {
-                adminMessage = "Connection error: ${e.message}"
-            } finally {
-                adminLoading = false
-            }
-        }
+        adminViewModel.loadInstructors()
     }
 
 
     fun loadAdminDashboard() {
-        scope.launch {
-            adminDashboardLoading = true
-            adminDashboardMessage = ""
-
-            try {
-                val response = api.getAdminDashboard()
-
-                if (response.isSuccessful) {
-                    val dashboard = response.body()
-
-                    adminDashboardStats = dashboard?.stats
-                    adminRecentActivities =
-                        dashboard?.recentActivities ?: emptyList()
-
-                    if (dashboard == null) {
-                        adminDashboardMessage = "Empty dashboard response"
-                    }
-                } else {
-                    adminDashboardMessage =
-                        response.errorBody()?.string()
-                            ?: "Failed to load dashboard"
-                }
-            } catch (e: Exception) {
-                adminDashboardMessage =
-                    "Connection error: ${e.message}"
-            } finally {
-                adminDashboardLoading = false
-            }
-        }
+        adminViewModel.loadDashboard()
     }
 
 
@@ -466,56 +358,19 @@ fun AppNavigation(
         academicDegree: String,
         phoneNumber: String
     ) {
-        scope.launch {
-            creatingInstructor = true
-            adminMessage = ""
-
-            try {
-                val response = api.createInstructor(
-                    CreateInstructorRequest(
-                        fullName = fullName,
-                        email = email,
-                        password = password,
-                        college = college.ifBlank { null },
-                        department = department.ifBlank { null },
-                        specialization = specialization.ifBlank { null },
-                        academicDegree = academicDegree.ifBlank { null },
-                        phoneNumber = phoneNumber.ifBlank { null }
-                    )
-                )
-
-                if (response.isSuccessful) {
-                    Toast.makeText(
-                        context,
-                        response.body()?.message
-                            ?: "Instructor created successfully",
-                        Toast.LENGTH_LONG
-                    ).show()
-
-                    adminMessage = ""
-                    currentScreen = AppScreen.AdminHome
-                    loadAdminInstructors()
-                } else {
-                    adminMessage = response.errorBody()?.string()
-                        ?: "Failed to create instructor"
-
-                    Toast.makeText(
-                        context,
-                        adminMessage,
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            } catch (e: Exception) {
-                adminMessage = "Connection error: ${e.message}"
-
-                Toast.makeText(
-                    context,
-                    adminMessage,
-                    Toast.LENGTH_LONG
-                ).show()
-            } finally {
-                creatingInstructor = false
-            }
+        adminViewModel.createInstructor(
+            fullName = fullName,
+            email = email,
+            password = password,
+            college = college,
+            department = department,
+            specialization = specialization,
+            academicDegree = academicDegree,
+            phoneNumber = phoneNumber
+        ) {
+            Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+            currentScreen = AppScreen.AdminHome
+            adminViewModel.loadInstructors()
         }
     }
 
@@ -523,646 +378,78 @@ fun AppNavigation(
         instructorId: Int,
         isActive: Boolean
     ) {
-        scope.launch {
-            adminMessage = ""
-
-            try {
-                val response = api.updateInstructorStatus(
-                    instructorId = instructorId,
-                    request = UpdateInstructorStatusRequest(
-                        isActive = isActive
-                    )
-                )
-
-                if (response.isSuccessful) {
-                    Toast.makeText(
-                        context,
-                        if (isActive) {
-                            "Instructor activated successfully"
-                        } else {
-                            "Instructor disabled successfully"
-                        },
-                        Toast.LENGTH_SHORT
-                    ).show()
-
-                    loadAdminInstructors()
-                } else {
-                    adminMessage = response.errorBody()?.string()
-                        ?: "Failed to update instructor status"
-                }
-            } catch (e: Exception) {
-                adminMessage = "Connection error: ${e.message}"
-            }
-        }
+        adminViewModel.setInstructorActive(instructorId, isActive)
     }
 
     fun loadAdminStudents(search: String = adminStudentSearch) {
-        scope.launch {
-            adminStudentsLoading = true
-            adminStudentsMessage = ""
-
-            try {
-                val response = api.getAdminStudents(
-                    search = search.takeIf { it.isNotBlank() }
-                )
-
-                if (response.isSuccessful) {
-                    adminStudents = response.body()?.students ?: emptyList()
-                } else {
-                    adminStudentsMessage =
-                        response.errorBody()?.string()
-                            ?: "Failed to load students"
-                }
-            } catch (e: Exception) {
-                adminStudentsMessage = "Connection error: ${e.message}"
-            } finally {
-                adminStudentsLoading = false
-            }
-        }
+        adminViewModel.loadStudents(search)
     }
 
     fun loadAdminCourses() {
-        scope.launch {
-            adminCoursesLoading = true
-            adminCoursesMessage = ""
-
-            try {
-                val response = api.getAdminCourseManagement()
-
-                if (response.isSuccessful) {
-                    adminCourses =
-                        response.body()?.courses ?: emptyList()
-                } else {
-                    adminCoursesMessage =
-                        response.errorBody()?.string()
-                            ?: "Failed to load courses"
-                }
-            } catch (e: Exception) {
-                adminCoursesMessage =
-                    "Connection error: ${e.message}"
-            } finally {
-                adminCoursesLoading = false
-            }
-        }
+        adminViewModel.loadCourses()
     }
 
     fun toggleAdminCourseStatus(
         courseId: Int,
         isActive: Boolean
     ) {
-        scope.launch {
-            adminCourseUpdatingId = courseId
-            adminCoursesMessage = ""
-
-            try {
-                val response = if (isActive) {
-                    api.activateCourse(courseId)
-                } else {
-                    api.deactivateCourse(courseId)
-                }
-
-                if (response.isSuccessful) {
-                    Toast.makeText(
-                        context,
-                        if (isActive) {
-                            "Course activated successfully"
-                        } else {
-                            "Course deactivated successfully"
-                        },
-                        Toast.LENGTH_SHORT
-                    ).show()
-
-                    loadAdminCourses()
-                } else {
-                    adminCoursesMessage =
-                        response.errorBody()?.string()
-                            ?: "Failed to update course status"
-                }
-            } catch (e: Exception) {
-                adminCoursesMessage =
-                    "Connection error: ${e.message}"
-            } finally {
-                adminCourseUpdatingId = null
-            }
-        }
+        adminViewModel.setCourseActive(courseId, isActive)
     }
 
     fun loadAdminCourseDetails(courseId: Int) {
-        scope.launch {
-            adminCourseDetailsLoading = true
-            selectedAdminCourseDetails = null
-
-            try {
-                val response = api.getAdminCourseDetails(courseId)
-
-                if (response.isSuccessful) {
-                    selectedAdminCourseDetails = response.body()
-
-                    if (selectedAdminCourseDetails == null) {
-                        Toast.makeText(
-                            context,
-                            "Empty course details",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                } else {
-                    Toast.makeText(
-                        context,
-                        response.errorBody()?.string()
-                            ?: "Failed to load course details",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(
-                    context,
-                    "Connection error: ${e.message}",
-                    Toast.LENGTH_LONG
-                ).show()
-            } finally {
-                adminCourseDetailsLoading = false
-            }
-        }
+        adminViewModel.loadCourseDetails(courseId)
     }
 
     fun toggleStudentStatus(
         studentId: Int,
         isActive: Boolean
     ) {
-        scope.launch {
-            adminStudentsMessage = ""
-
-            try {
-                val response = api.updateStudentStatus(
-                    studentId = studentId,
-                    request = UpdateStudentStatusRequest(
-                        isActive = isActive
-                    )
-                )
-
-                if (response.isSuccessful) {
-                    Toast.makeText(
-                        context,
-                        if (isActive) {
-                            "Student activated successfully"
-                        } else {
-                            "Student disabled successfully"
-                        },
-                        Toast.LENGTH_SHORT
-                    ).show()
-
-                    loadAdminStudents()
-                } else {
-                    adminStudentsMessage =
-                        response.errorBody()?.string()
-                            ?: "Failed to update student status"
-                }
-            } catch (e: Exception) {
-                adminStudentsMessage = "Connection error: ${e.message}"
-            }
-        }
+        adminViewModel.setStudentActive(studentId, isActive)
     }
 
     // =====================================
     // Student functions
     // =====================================
 
-    fun loadCourses() {
-        scope.launch {
-            loading = true
-
-            try {
-                val response = api.getMyCourses()
-
-                if (response.isSuccessful) {
-                    courses = response.body()?.courses?.map {
-                        StudentCourse(
-                            id = it.CourseId,
-                            name = it.CourseName,
-                            instructorName = it.InstructorName ?: "—"
-                        )
-                    } ?: emptyList()
-                } else {
-                    Toast.makeText(
-                        context,
-                        "Failed to load courses",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(
-                    context,
-                    "Connection error: ${e.message}",
-                    Toast.LENGTH_LONG
-                ).show()
-            } finally {
-                loading = false
-            }
-        }
-    }
-
-    fun loadAvailableCourses() {
-        scope.launch {
-            try {
-                val response = api.getAllCourses()
-
-                if (response.isSuccessful) {
-                    availableCourses = response.body()?.courses?.map {
-                        AvailableCourse(
-                            id = it.CourseId,
-                            name = it.CourseName,
-                            instructorName = it.InstructorName ?: "—"
-                        )
-                    } ?: emptyList()
-                } else {
-                    Toast.makeText(
-                        context,
-                        "Failed to load available courses",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(
-                    context,
-                    "Connection error: ${e.message}",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-        }
-    }
-
     fun loadQuizzesTaken() {
-        scope.launch {
-            try {
-                val response = api.getQuizzesTaken()
-
-                if (response.isSuccessful) {
-                    quizzesTakenCount =
-                        response.body()?.quizzesTaken ?: 0
-                }
-            } catch (e: Exception) {
-                quizzesTakenCount = 0
-            }
-        }
+        studentLearningViewModel.loadQuizzesTaken()
     }
 
     fun loadStudentQuizzes() {
-        scope.launch {
-            loading = true
-
-            try {
-                val response = api.getAllQuizzes()
-
-                if (response.isSuccessful) {
-                    studentQuizzes =
-                        response.body()?.quizzes ?: emptyList()
-                } else {
-                    Toast.makeText(
-                        context,
-                        "Failed to load quizzes",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(
-                    context,
-                    "Connection error: ${e.message}",
-                    Toast.LENGTH_LONG
-                ).show()
-            } finally {
-                loading = false
-            }
-        }
+        studentLearningViewModel.loadQuizzes()
     }
 
     fun loadStudentResults() {
-        scope.launch {
-            loading = true
-
-            try {
-                val response = api.getMyResults()
-
-                if (response.isSuccessful) {
-                    studentResults = response.body()?.results ?: emptyList()
-                } else {
-                    Toast.makeText(
-                        context,
-                        "Failed to load results",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(
-                    context,
-                    e.message ?: "Something went wrong",
-                    Toast.LENGTH_SHORT
-                ).show()
-            } finally {
-                loading = false
-            }
-        }
+        studentLearningViewModel.loadResults()
     }
 
     // =====================================
     // Instructor functions
     // =====================================
 
-    fun loadInstructorHomeStats() {
-        scope.launch {
-            try {
-                // Load instructor's own courses
-                val coursesResponse = api.getInstructorCourses()
+    fun loadInstructorHomeStats() { instructorViewModel.loadDashboard() }
 
-                if (coursesResponse.isSuccessful) {
-                    val loadedCourses =
-                        coursesResponse.body()?.courses ?: emptyList()
+    fun loadInstructorCourses() { instructorViewModel.loadCourses() }
 
-                    instructorCourses = loadedCourses
-                    instructorCoursesCount = loadedCourses.size
-                }
+    fun loadInstructorResults() { instructorViewModel.loadResults() }
 
-                // Load instructor's quizzes
-                val quizzesResponse = api.getAllQuizzes()
+    fun loadCourseProgress(courseId: Int) { instructorViewModel.loadCourseProgress(courseId) }
 
-                if (quizzesResponse.isSuccessful) {
-                    val loadedQuizzes =
-                        quizzesResponse.body()?.quizzes ?: emptyList()
+    fun loadInstructorQuizzes(courseId: Int) { instructorViewModel.loadCourseQuizzes(courseId) }
 
-                    instructorQuizzes = loadedQuizzes
+    fun loadEssaySubmissions(quizId: Int) { instructorViewModel.loadEssaySubmissions(quizId) }
 
-                    // Count published quizzes only
-                    instructorPublishedQuizzesCount =
-                        loadedQuizzes.count { it.IsPublished }
-                }
+    fun loadEssayAnswers(attemptId: Int) { instructorViewModel.loadEssayAnswers(attemptId) }
 
-            } catch (e: Exception) {
-                Toast.makeText(
-                    context,
-                    "Failed to load dashboard statistics: ${e.message}",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-        }
-    }
 
-    fun loadInstructorCourses() {
-        scope.launch {
-            loading = true
-
-            try {
-                val response = api.getInstructorCourses()
-
-                if (response.isSuccessful) {
-                    instructorCourses =
-                        response.body()?.courses ?: emptyList()
-                } else {
-                    Toast.makeText(
-                        context,
-                        "Failed to load instructor courses",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(
-                    context,
-                    "Connection error: ${e.message}",
-                    Toast.LENGTH_LONG
-                ).show()
-            } finally {
-                loading = false
-            }
-        }
-    }
-
-    fun loadInstructorResults() {
-        scope.launch {
-            loading = true
-
-            try {
-                val response = api.getInstructorResults()
-
-                if (response.isSuccessful) {
-                    instructorResults =
-                        response.body()?.results ?: emptyList()
-                } else {
-                    Toast.makeText(
-                        context,
-                        "Failed to load instructor results",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(
-                    context,
-                    e.message ?: "Something went wrong",
-                    Toast.LENGTH_SHORT
-                ).show()
-            } finally {
-                loading = false
-            }
-        }
-    }
-
-    fun loadCourseProgress(courseId: Int) {
-        scope.launch {
-            loading = true
-            progressError = ""
-            courseProgress = null
-
-            try {
-                val response = api.getCourseProgress(courseId)
-
-                if (response.isSuccessful) {
-                    courseProgress = response.body()
-
-                    if (courseProgress == null) {
-                        progressError = "Empty progress response"
-                    }
-                } else {
-                    progressError = response.errorBody()?.string()
-                        ?: "Failed to load student progress"
-                }
-            } catch (e: Exception) {
-                progressError = "Connection error: ${e.message}"
-            } finally {
-                loading = false
-            }
-        }
-    }
-
-    fun loadInstructorQuizzes(courseId: Int) {
-        scope.launch {
-            loading = true
-
-            try {
-                val response = api.getCourseQuizzes(courseId)
-
-                if (response.isSuccessful) {
-                    instructorQuizzes =
-                        response.body()?.quizzes ?: emptyList()
-                } else {
-                    Toast.makeText(
-                        context,
-                        "Failed to load course quizzes",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(
-                    context,
-                    "Connection error: ${e.message}",
-                    Toast.LENGTH_LONG
-                ).show()
-            } finally {
-                loading = false
-            }
-        }
-    }
-
-    fun loadEssaySubmissions(quizId: Int) {
-        scope.launch {
-            loadingEssaySubmissions = true
-            essaySubmissionsError = ""
-
-            try {
-                val response = api.getEssaySubmissions(quizId)
-
-                if (response.isSuccessful) {
-                    essaySubmissions =
-                        response.body()?.submissions ?: emptyList()
-                } else {
-                    essaySubmissionsError =
-                        response.errorBody()?.string()
-                            ?: "Failed to load submissions"
-                }
-            } catch (e: Exception) {
-                essaySubmissionsError =
-                    "Connection error: ${e.message}"
-            } finally {
-                loadingEssaySubmissions = false
-            }
-        }
-    }
-
-    fun loadEssayAnswers(attemptId: Int) {
-        scope.launch {
-            loadingEssayAnswers = true
-
-            try {
-                val response = api.getEssayAnswers(attemptId)
-
-                if (response.isSuccessful) {
-                    essayAnswers =
-                        response.body()?.answers ?: emptyList()
-                } else {
-                    essayAnswers = emptyList()
-                }
-            } catch (e: Exception) {
-                essayAnswers = emptyList()
-            } finally {
-                loadingEssayAnswers = false
-            }
-        }
+    fun saveEssayGrade(answer: EssayAnswerDetailDto, points: Double) {
+        instructorViewModel.gradeEssay(answer, points)
     }
 
 
-    fun saveEssayGrade(
-        answer: EssayAnswerDetailDto,
-        points: Double
-    ) {
-        scope.launch {
-            savingEssayGrade = true
+    fun publishQuiz(quizId: Int) { instructorViewModel.publishQuiz(quizId) }
 
-            try {
-                val response = api.gradeEssayAnswer(
-                    attemptId = answer.AttemptId,
-                    questionId = answer.QuestionId,
-                    request = GradeEssayRequest(
-                        pointsEarned = points
-                    )
-                )
-
-                if (response.isSuccessful) {
-                    loadEssayAnswers(answer.AttemptId)
-
-                    selectedQuiz?.let {
-                        loadEssaySubmissions(it.id)
-                    }
-                }
-            } catch (e: Exception) {
-                // Connection error
-            } finally {
-                savingEssayGrade = false
-            }
-        }
-    }
-
-
-    fun publishQuiz(quizId: Int) {
-        scope.launch {
-            loading = true
-
-            try {
-                val response = api.publishQuiz(quizId)
-
-                if (response.isSuccessful) {
-                    Toast.makeText(
-                        context,
-                        "Quiz published successfully",
-                        Toast.LENGTH_SHORT
-                    ).show()
-
-                    selectedCourse?.let {
-                        loadInstructorQuizzes(it.CourseId)
-                    }
-                } else {
-                    Toast.makeText(
-                        context,
-                        response.errorBody()?.string()
-                            ?: "Failed to publish quiz",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(
-                    context,
-                    "Connection error: ${e.message}",
-                    Toast.LENGTH_LONG
-                ).show()
-            } finally {
-                loading = false
-            }
-        }
-    }
-
-    fun loadAllInstructorQuizzes() {
-        scope.launch {
-            loading = true
-
-            try {
-                val response = api.getAllQuizzes()
-
-                if (response.isSuccessful) {
-                    instructorQuizzes =
-                        response.body()?.quizzes ?: emptyList()
-                } else {
-                    Toast.makeText(
-                        context,
-                        "Failed to load instructor quizzes",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(
-                    context,
-                    "Connection error: ${e.message}",
-                    Toast.LENGTH_LONG
-                ).show()
-            } finally {
-                loading = false
-            }
-        }
-    }
+    fun loadAllInstructorQuizzes() { instructorViewModel.loadQuizzes() }
 
     fun createQuiz(
         courseId: Int,
@@ -1171,269 +458,24 @@ fun AppNavigation(
         durationMinutes: Int,
         allowMultipleAttempts: Boolean
     ) {
-        scope.launch {
-            loading = true
-            quizMessage = ""
-
-            try {
-                val response = api.createQuiz(
-                    CreateQuizRequest(
-                        courseId = courseId,
-                        title = title,
-                        description = description,
-                        durationMinutes = durationMinutes,
-                        allowMultipleAttempts = allowMultipleAttempts
-                    )
-                )
-
-                if (response.isSuccessful) {
-                    currentScreen = AppScreen.InstructorQuizzes
-
-                    val quizzesResponse = api.getAllQuizzes()
-
-                    if (quizzesResponse.isSuccessful) {
-                        instructorQuizzes =
-                            quizzesResponse.body()?.quizzes ?: emptyList()
-                    }
-
-                    Toast.makeText(
-                        context,
-                        "Quiz created successfully",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                } else {
-                    quizMessage =
-                        "Failed to create quiz: ${response.code()}"
-                }
-            } catch (e: Exception) {
-                quizMessage = "Connection error: ${e.message}"
-            } finally {
-                loading = false
-            }
-        }
+        instructorViewModel.clearMessage()
+        instructorViewModel.createQuiz(
+            courseId = courseId,
+            title = title,
+            description = description,
+            durationMinutes = durationMinutes,
+            allowMultipleAttempts = allowMultipleAttempts
+        )
     }
-
-    fun loadCourseDetails(courseId: Int) {
-        scope.launch {
-            loading = true
-            selectedCourse = null
-
-            try {
-                val response = api.getCourseDetails(courseId)
-
-                if (response.isSuccessful) {
-                    val result = response.body()
-
-                    if (result != null) {
-                        selectedCourse = result.course
-                        currentScreen = AppScreen.CourseDetails
-                    } else {
-                        Toast.makeText(
-                            context,
-                            "Course details are empty",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                } else {
-                    Toast.makeText(
-                        context,
-                        "Failed to load course details",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(
-                    context,
-                    "Connection error: ${e.message}",
-                    Toast.LENGTH_LONG
-                ).show()
-            } finally {
-                loading = false
-            }
-        }
-    }
-
-    fun loadCourseQuizzes(courseId: Int) {
-        scope.launch {
-            loading = true
-            quizzes = emptyList()
-
-            try {
-                val response = api.getCourseQuizzes(courseId)
-
-                if (response.isSuccessful) {
-                    quizzes = response.body()?.quizzes?.map {
-                        CourseQuiz(
-                            id = it.QuizId,
-                            title = it.Title,
-                            description = it.Description,
-                            durationMinutes = it.DurationMinutes
-                        )
-                    } ?: emptyList()
-
-                    currentScreen = AppScreen.CourseQuizzes
-                } else {
-                    Toast.makeText(
-                        context,
-                        "Failed to load course quizzes",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(
-                    context,
-                    "Connection error: ${e.message}",
-                    Toast.LENGTH_LONG
-                ).show()
-            } finally {
-                loading = false
-            }
-        }
-    }
-
 
     fun loadInstructorQuestions() {
-        scope.launch {
-            loadingInstructorQuestions = true
-
-            try {
-                val quiz = selectedQuiz
-
-                if (quiz == null) {
-                    questionMessage = "No quiz selected"
-                    return@launch
-                }
-
-                val response = api.getInstructorQuestions(quiz.id)
-
-                if (response.isSuccessful) {
-                    instructorQuestions =
-                        response.body()?.questions ?: emptyList()
-                } else {
-                    questionMessage = response.errorBody()?.string()
-                        ?: "Failed to load questions"
-                }
-            } catch (e: Exception) {
-                questionMessage = "Connection error: ${e.message}"
-            } finally {
-                loadingInstructorQuestions = false
-            }
-        }
+        instructorViewModel.loadSelectedQuizQuestions()
     }
 
 
 
-    fun loadQuiz(quiz: CourseQuiz) {
-        scope.launch {
-            loading = true
-            selectedQuiz = quiz
-            questions = emptyList()
-            currentAttemptId = 0
-
-            try {
-                val questionsResponse = api.getQuizQuestions(quiz.id)
-
-                if (!questionsResponse.isSuccessful) {
-                    Toast.makeText(
-                        context,
-                        "Failed to load quiz questions",
-                        Toast.LENGTH_LONG
-                    ).show()
-                    return@launch
-                }
-
-                val rows = questionsResponse.body()?.questions
-                    ?: emptyList()
-
-                val mappedQuestions = rows
-                    .groupBy { it.QuestionId }
-                    .values
-                    .map { questionRows ->
-                        val firstRow = questionRows.first()
-
-                        val options = questionRows.mapNotNull { row ->
-                            val optionId = row.OptionId
-                            val optionText = row.OptionText
-
-                            if (optionId != null && optionText != null) {
-                                QuizOption(
-                                    id = optionId,
-                                    text = optionText
-                                )
-                            } else {
-                                null
-                            }
-                        }.distinctBy { it.id }
-
-                        QuizQuestion(
-                            id = firstRow.QuestionId,
-                            questionText = firstRow.QuestionText,
-                            options = options,
-                            questionType = firstRow.QuestionType
-                        )
-                    }
-                    .sortedBy { question ->
-                        rows.first {
-                            it.QuestionId == question.id
-                        }.QuestionOrder
-                    }
-
-                if (mappedQuestions.isEmpty()) {
-                    Toast.makeText(
-                        context,
-                        "This quiz has no available questions",
-                        Toast.LENGTH_LONG
-                    ).show()
-                    return@launch
-                }
-
-                val startResponse = api.startAttempt(
-                    StartAttemptRequest(quiz.id)
-                )
-
-                if (startResponse.isSuccessful) {
-                    val attempt = startResponse.body()
-
-                    if (attempt != null) {
-                        currentAttemptId = attempt.attemptId
-                        questions = mappedQuestions
-                        currentScreen = AppScreen.QuizTaking
-                    } else {
-                        Toast.makeText(
-                            context,
-                            "Could not start quiz attempt",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
-                } else {
-                    val errorMessage = try {
-                        val errorJson = org.json.JSONObject(
-                            startResponse.errorBody()?.string() ?: "{}"
-                        )
-                        errorJson.optString(
-                            "message",
-                            "Failed to start quiz"
-                        )
-                    } catch (e: Exception) {
-                        "Failed to start quiz"
-                    }
-
-                    Toast.makeText(
-                        context,
-                        errorMessage,
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(
-                    context,
-                    "Connection error: ${e.message}",
-                    Toast.LENGTH_LONG
-                ).show()
-            } finally {
-                loading = false
-            }
-        }
+    fun loadQuiz(quiz: CourseQuiz, fromStudent: Boolean) {
+        quizAttemptViewModel.startQuiz(quiz, fromStudent = fromStudent)
     }
 
 
@@ -1443,51 +485,7 @@ fun AppNavigation(
         points: Double,
         options: List<Pair<String, Boolean>>
     ) {
-        scope.launch {
-            savingQuestion = true
-            questionMessage = ""
-
-            try {
-                val quiz = selectedQuiz
-
-                if (quiz == null) {
-                    questionMessage = "No quiz selected"
-                    return@launch
-                }
-
-                val request = CreateQuestionRequest(
-                    quizId = quiz.id,
-                    questionText = questionText,
-                    questionType = questionType,
-                    points = points,
-                    options = if (questionType == "MCQ" || questionType == "TrueFalse") {
-                        options.map {
-                            CreateOptionRequest(
-                                optionText = it.first,
-                                isCorrect = it.second
-                            )
-                        }
-                    } else {
-                        emptyList()
-                    }
-                )
-
-                val response = api.createQuestion(request)
-
-                if (response.isSuccessful) {
-                    questionMessage = "Question saved successfully"
-                    loadInstructorQuestions()
-                } else {
-                    questionMessage = response.errorBody()?.string()
-                        ?: "Failed to save question"
-                }
-
-            } catch (e: Exception) {
-                questionMessage = "Connection error: ${e.message}"
-            } finally {
-                savingQuestion = false
-            }
-        }
+        instructorViewModel.saveQuestionForSelectedQuiz(questionText, questionType, points, options)
     }
 
     fun updateQuestion(
@@ -1497,183 +495,77 @@ fun AppNavigation(
         points: Double,
         options: List<Pair<String, Boolean>>
     ) {
-        scope.launch {
-            savingQuestion = true
-            questionMessage = ""
-
-            try {
-                val request = UpdateQuestionRequest(
-                    questionText = questionText,
-                    questionType = questionType,
-                    points = points,
-                    options = if (questionType == "MCQ" || questionType == "TrueFalse") {
-                        options.map {
-                            CreateOptionRequest(
-                                optionText = it.first,
-                                isCorrect = it.second
-                            )
-                        }
-                    } else {
-                        emptyList()
-                    }
-                )
-
-                val response = api.updateQuestion(
-                    questionId = questionId,
-                    request = request
-                )
-
-                if (response.isSuccessful) {
-                    questionMessage = "Question updated successfully"
-                    loadInstructorQuestions()
-                } else {
-                    questionMessage = response.errorBody()?.string()
-                        ?: "Failed to update question"
-                }
-
-            } catch (e: Exception) {
-                questionMessage = "Connection error: ${e.message}"
-            } finally {
-                savingQuestion = false
-            }
-        }
+        instructorViewModel.updateQuestionForSelectedQuiz(questionId, questionText, questionType, points, options)
     }
 
     fun reorderQuestions(questionIds: List<Int>) {
-        scope.launch {
-            savingQuestion = true
-            questionMessage = ""
-
-            try {
-                val quiz = selectedQuiz
-
-                if (quiz == null) {
-                    questionMessage = "No quiz selected"
-                    return@launch
-                }
-
-                val response = api.reorderQuestions(
-                    quizId = quiz.id,
-                    request = ReorderQuestionsRequest(
-                        questionIds = questionIds
-                    )
-                )
-
-                if (response.isSuccessful) {
-                    questionMessage = "Question order saved"
-                    loadInstructorQuestions()
-                } else {
-                    questionMessage = response.errorBody()?.string()
-                        ?: "Failed to reorder questions"
-
-                    loadInstructorQuestions()
-                }
-
-            } catch (e: Exception) {
-                questionMessage = "Connection error: ${e.message}"
-                loadInstructorQuestions()
-            } finally {
-                savingQuestion = false
-            }
-        }
+        instructorViewModel.reorderSelectedQuizQuestions(questionIds)
     }
 
 
 
 
-    fun submitQuiz(
-        answers: Map<Int, Int>,
-        textAnswers: Map<Int, String>
-    ) {
-        if (currentAttemptId <= 0) {
-            Toast.makeText(
-                context,
-                "Invalid quiz attempt",
-                Toast.LENGTH_SHORT
-            ).show()
-            return
+    LaunchedEffect(quizAttemptUiState.attemptId, quizAttemptUiState.questions) {
+        val attemptId = quizAttemptUiState.attemptId
+        if (attemptId != null && quizAttemptUiState.questions.isNotEmpty()) {
+            currentScreen = AppScreen.QuizTaking
         }
+    }
 
-        scope.launch {
-            loading = true
+    LaunchedEffect(quizAttemptUiState.result) {
+        val result = quizAttemptUiState.result ?: return@LaunchedEffect
+        currentScreen = AppScreen.QuizResult
+    }
 
-            try {
-                val mcqAnswers = answers.map { (questionId, optionId) ->
-                    SubmitAnswerDto(
-                        questionId = questionId,
-                        selectedOptionId = optionId,
-                        textAnswer = null
-                    )
+    LaunchedEffect(quizAttemptUiState.errorMessage) {
+        quizAttemptUiState.errorMessage?.let { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            quizAttemptViewModel.clearError()
+        }
+    }
+
+    LaunchedEffect(registerUiState.successMessage, registerUiState.errorMessage) {
+        registerUiState.successMessage?.let { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            currentScreen = AppScreen.Login
+            registerViewModel.onResultHandled()
+        }
+        registerUiState.errorMessage?.let { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            registerViewModel.onResultHandled()
+        }
+    }
+
+    LaunchedEffect(loginUiState.loggedInUser, loginUiState.loginError) {
+        val user = loginUiState.loggedInUser
+        if (user != null) {
+            val role = user.role.trim().lowercase()
+            sessionViewModel.setAuthenticatedUser(user.fullName, user.email, role)
+
+            when (role) {
+                "admin" -> {
+                            currentScreen = AppScreen.AdminHome
                 }
-
-                val essayAnswers = textAnswers
-                    .filterValues { it.isNotBlank() }
-                    .map { (questionId, textAnswer) ->
-                        SubmitAnswerDto(
-                            questionId = questionId,
-                            selectedOptionId = null,
-                            textAnswer = textAnswer
-                        )
-                    }
-
-                val answerList = mcqAnswers + essayAnswers
-
-                val response = api.submitAttempt(
-                    attemptId = currentAttemptId,
-                    request = SubmitAttemptRequest(
-                        answers = answerList
-                    )
-                )
-
-                if (response.isSuccessful) {
-                    val result = response.body()
-
-                    if (result != null) {
-                        quizResultStatus = result.status.trim()
-
-                        if (quizResultStatus.equals("Pending", ignoreCase = true)) {
-                            quizResultScore = 0.0
-                            quizResultTotalPoints = 0.0
-                            quizResultPassed = false
-                        } else {
-                            quizResultScore = result.score ?: 0.0
-                            quizResultTotalPoints = result.totalPoints ?: 0.0
-                            quizResultPassed = result.passed ?: false
-                        }
-
-                        // attemptsRemaining can be null for unlimited attempts
-                        quizAttemptsRemaining =
-                            result.attemptsRemaining ?: 0
-
-                        completedQuizTitle =
-                            selectedQuiz?.title ?: "Quiz"
-
-                        currentAttemptId = 0
-                        currentScreen = AppScreen.QuizResult
-                    } else {
-                        Toast.makeText(
-                            context,
-                            "Empty submission response",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
-                } else {
-                    Toast.makeText(
-                        context,
-                        response.errorBody()?.string()
-                            ?: "Failed to submit quiz",
-                        Toast.LENGTH_LONG
-                    ).show()
+                "instructor" -> currentScreen = AppScreen.InstructorHome
+                "student" -> {
+                    currentScreen = AppScreen.StudentHome
+                    studentCoursesViewModel.loadCourses()
+                    loadQuizzesTaken()
                 }
-            } catch (e: Exception) {
-                Toast.makeText(
+                else -> Toast.makeText(
                     context,
-                    "Connection error: ${e.message}",
+                    "Unknown account role: ${user.role}",
                     Toast.LENGTH_LONG
                 ).show()
-            } finally {
-                loading = false
             }
+            loginViewModel.onLoginResultHandled()
+        } else if (loginUiState.loginError.isNotBlank()) {
+            Toast.makeText(
+                context,
+                loginUiState.loginError,
+                Toast.LENGTH_LONG
+            ).show()
+            loginViewModel.onLoginResultHandled()
         }
     }
 
@@ -1681,54 +573,44 @@ fun AppNavigation(
     // Restore saved session
     // =====================================
 
-    LaunchedEffect(Unit) {
-        try {
-            val token = tokenManager.getToken()
-            val role = tokenManager.getUserRole()
-            val name = tokenManager.getUserName()
-            val email = tokenManager.getUserEmail()
+    LaunchedEffect(sessionUiState.session, sessionUiState.isCheckingSession) {
+        if (!sessionUiState.isCheckingSession) {
+            val session = sessionUiState.session
 
-            if (!token.isNullOrBlank() && !role.isNullOrBlank()) {
-                loggedInUserName = name ?: "User"
-                loggedInUserEmail = email ?: ""
-                loggedInUserRole = role.trim().lowercase()
+            if (session == null) {
+                currentScreen = AppScreen.Welcome
+            } else {
+                when (session.role) {
+                    "admin" -> currentScreen = AppScreen.AdminHome
 
-                when (role.trim().lowercase()) {
-                    "admin" -> {
-                        currentScreen = AppScreen.AdminHome
-                    }
-
-                    "instructor" -> {
-                        currentScreen = AppScreen.InstructorHome
-                    }
+                    "instructor" -> currentScreen = AppScreen.InstructorHome
 
                     "student" -> {
                         currentScreen = AppScreen.StudentHome
-                        loadCourses()
+                        studentCoursesViewModel.loadCourses()
                         loadQuizzesTaken()
                     }
 
                     else -> {
-                        tokenManager.clearToken()
-                        loggedInUserName = "User"
-                        loggedInUserEmail = ""
-                        loggedInUserRole = ""
+                        sessionViewModel.logout()
                         currentScreen = AppScreen.Welcome
                     }
                 }
-            } else {
-                currentScreen = AppScreen.Welcome
             }
-        } catch (e: Exception) {
-            currentScreen = AppScreen.Welcome
-        } finally {
-            checkingSession = false
+
+            sessionViewModel.markInitialNavigationReady()
         }
     }
+
     LaunchedEffect(currentScreen) {
         when (currentScreen) {
             AppScreen.InstructorHome -> {
                 loadInstructorHomeStats()
+            }
+
+            AppScreen.AdminHome -> {
+                loadAdminDashboard()
+                loadAdminInstructors()
             }
 
             AppScreen.AdminActivities -> {
@@ -1739,8 +621,14 @@ fun AppNavigation(
         }
     }
 
+
     if (checkingSession) {
-        Text("Loading...")
+        Text(stringResource(R.string.loading))
+    } else if (
+        sessionUiState.session != null &&
+        currentScreen == AppScreen.Welcome
+    ) {
+        Text(stringResource(R.string.loading))
     } else {
         when (currentScreen) {
 
@@ -1751,81 +639,12 @@ fun AppNavigation(
             )
 
             AppScreen.Login -> LoginScreen(
-                onLoginClick = { email, password ->
-                    scope.launch {
-                        loading = true
-                        loginError = ""
-
-                        try {
-                            val response = api.login(
-                                LoginRequest(email, password)
-                            )
-
-                            if (response.isSuccessful) {
-                                val result = response.body()
-
-                                if (result != null) {
-                                    tokenManager.saveToken(result.token)
-
-                                    tokenManager.saveUserData(
-                                        role = result.user.role.trim().lowercase(),
-                                        name = result.user.fullName,
-                                        email = result.user.email
-                                    )
-
-                                    loggedInUserName = result.user.fullName
-                                    loggedInUserEmail = tokenManager.getUserEmail() ?: ""
-                                    loggedInUserRole = result.user.role.trim().lowercase()
-
-                                    when (result.user.role.trim().lowercase()) {
-                                        "admin" -> {
-                                            adminMessage = ""
-                                            currentScreen = AppScreen.AdminHome
-                                        }
-
-                                        "instructor" -> {
-                                            currentScreen = AppScreen.InstructorHome
-                                        }
-
-                                        "student" -> {
-                                            currentScreen = AppScreen.StudentHome
-                                            loadCourses()
-                                            loadQuizzesTaken()
-                                        }
-
-                                        else -> {
-                                            loginError =
-                                                "Unknown account role: ${result.user.role}"
-
-                                            Toast.makeText(
-                                                context,
-                                                loginError,
-                                                Toast.LENGTH_LONG
-                                            ).show()
-                                        }
-                                    }
-                                }
-                            } else {
-                                loginError = "Invalid email or password"
-
-                                Toast.makeText(
-                                    context,
-                                    loginError,
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }
-                        } catch (e: Exception) {
-                            loginError = "Connection error: ${e.message}"
-
-                            Toast.makeText(
-                                context,
-                                loginError,
-                                Toast.LENGTH_LONG
-                            ).show()
-                        } finally {
-                            loading = false
-                        }
-                    }
+                email = loginUiState.email,
+                password = loginUiState.password,
+                onEmailChange = loginViewModel::updateEmail,
+                onPasswordChange = loginViewModel::updatePassword,
+                onLoginClick = {
+                    loginViewModel.login()
                 },
                 onRegisterClick = {
                     currentScreen = AppScreen.Register
@@ -1837,83 +656,31 @@ fun AppNavigation(
 
 
             AppScreen.Register -> RegisterScreen(
+                fullName = registerUiState.fullName,
+                email = registerUiState.email,
+                password = registerUiState.password,
+                age = registerUiState.age,
+                academicYear = registerUiState.academicYear,
+                college = registerUiState.college,
+                department = registerUiState.department,
+                specialization = registerUiState.specialization,
+                phoneNumber = registerUiState.phoneNumber,
+                onFullNameChange = registerViewModel::updateFullName,
+                onEmailChange = registerViewModel::updateEmail,
+                onPasswordChange = registerViewModel::updatePassword,
+                onAgeChange = registerViewModel::updateAge,
+                onAcademicYearChange = registerViewModel::updateAcademicYear,
+                onCollegeChange = registerViewModel::updateCollege,
+                onDepartmentChange = registerViewModel::updateDepartment,
+                onSpecializationChange = registerViewModel::updateSpecialization,
+                onPhoneNumberChange = registerViewModel::updatePhoneNumber,
                 onRegisterClick = {
-                        fullName,
-                        email,
-                        password,
-                        age,
-                        academicYear,
-                        college,
-                        department,
-                        specialization,
-                        phoneNumber ->
-
-                    scope.launch {
-                        loading = true
-
-                        try {
-                            val ageValue = age.toIntOrNull()
-
-                            if (ageValue == null || ageValue <= 0) {
-                                Toast.makeText(
-                                    context,
-                                    "Please enter a valid age",
-                                    Toast.LENGTH_LONG
-                                ).show()
-                                return@launch
-                            }
-
-                            val response = api.register(
-                                RegisterRequest(
-                                    fullName = fullName,
-                                    email = email,
-                                    password = password,
-                                    age = ageValue,
-                                    academicYear = academicYear,
-                                    college = college,
-                                    department = department,
-                                    specialization = specialization,
-                                    phoneNumber = phoneNumber
-                                )
-                            )
-
-                            if (response.isSuccessful) {
-                                val result = response.body()
-
-                                Toast.makeText(
-                                    context,
-                                    result?.message ?: "Account created successfully",
-                                    Toast.LENGTH_LONG
-                                ).show()
-
-                                currentScreen = AppScreen.Login
-
-                            } else {
-                                Toast.makeText(
-                                    context,
-                                    "Registration failed: ${response.code()}",
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }
-
-                        } catch (e: Exception) {
-                            Toast.makeText(
-                                context,
-                                "Connection error: ${e.message}",
-                                Toast.LENGTH_LONG
-                            ).show()
-                        } finally {
-                            loading = false
-                        }
-                    }
+                    registerViewModel.register()
                 },
-                onLoginClick = {
-                    currentScreen = AppScreen.Login
-                },
-                onBackClick = {
-                    currentScreen = AppScreen.Login
-                }
+                onLoginClick = { currentScreen = AppScreen.Login },
+                onBackClick = { currentScreen = AppScreen.Login }
             )
+
 
             AppScreen.Account -> AccountScreen(
                 fullName = loggedInUserName,
@@ -1950,8 +717,7 @@ fun AppNavigation(
 
                         else -> {
                             currentScreen = AppScreen.StudentCourses
-                            loadCourses()
-                            loadAvailableCourses()
+                            studentCoursesViewModel.loadCourses()
                         }
                     }
                 },
@@ -1995,8 +761,7 @@ fun AppNavigation(
                     loadAdminInstructors()
                 },
                 onAddInstructorClick = {
-                    adminMessage = ""
-                    currentScreen = AppScreen.CreateInstructor
+                            currentScreen = AppScreen.CreateInstructor
                 },
                 onToggleInstructorStatus = { instructorId, newStatus ->
                     toggleInstructorStatus(
@@ -2013,7 +778,6 @@ fun AppNavigation(
                     loadAdminDashboard()
                 },
                 onManageStudentsClick = {
-                    adminStudentSearch = ""
                     loadAdminStudents("")
                     currentScreen = AppScreen.AdminStudents
                 },
@@ -2033,6 +797,8 @@ fun AppNavigation(
                 onLoadDashboard = {
                     loadAdminDashboard()
                 },
+                dashboardLoading = adminDashboardLoading,
+                dashboardMessage = adminDashboardMessage,
                 onNotificationsClick = {
                     currentScreen = AppScreen.AdminActivities
                 },
@@ -2051,6 +817,11 @@ fun AppNavigation(
                         adminLoading ||
                         adminCoursesLoading ||
                         adminDashboardLoading,
+                selectedReportType = adminUiState.selectedReportType,
+                isExporting = adminUiState.isExportingReport,
+                onBeginExport = adminViewModel::beginReportExport,
+                onFinishExport = adminViewModel::finishReportExport,
+                onReportTypeChange = adminViewModel::updateSelectedReportType,
                 onBackClick = {
                     currentScreen = AppScreen.AdminHome
                 }
@@ -2062,8 +833,7 @@ fun AppNavigation(
                 message = adminStudentsMessage,
                 searchQuery = adminStudentSearch,
                 onSearchChange = { newValue ->
-                    adminStudentSearch = newValue
-                    loadAdminStudents(newValue)
+                    adminViewModel.loadStudents(newValue)
                 },
                 onRefresh = {
                     loadAdminStudents()
@@ -2078,7 +848,13 @@ fun AppNavigation(
 
             AppScreen.AdminActivities -> AdminActivitiesScreen(
                 activities = adminRecentActivities,
-
+                searchQuery = adminUiState.activitySearchQuery,
+                selectedRole = adminUiState.activityRoleFilter,
+                roles = adminUiState.activityRoles,
+                filteredActivities = adminUiState.filteredActivities,
+                onSearchChange = adminViewModel::updateActivitySearch,
+                onRoleChange = adminViewModel::updateActivityRole,
+                onClearFilters = adminViewModel::clearActivityFilters,
                 onBackClick = {
                     currentScreen = AppScreen.AdminHome
                 },
@@ -2137,6 +913,15 @@ fun AppNavigation(
             AppScreen.CreateInstructor -> CreateInstructorScreen(
                 isLoading = creatingInstructor,
                 message = adminMessage,
+                fullName = adminUiState.instructorDraftFullName,
+                email = adminUiState.instructorDraftEmail,
+                password = adminUiState.instructorDraftPassword,
+                college = adminUiState.instructorDraftCollege,
+                department = adminUiState.instructorDraftDepartment,
+                specialization = adminUiState.instructorDraftSpecialization,
+                academicDegree = adminUiState.instructorDraftAcademicDegree,
+                phoneNumber = adminUiState.instructorDraftPhoneNumber,
+                onFieldChange = adminViewModel::updateInstructorDraft,
                 onCreateInstructor = {
                         fullName,
                         email,
@@ -2159,8 +944,7 @@ fun AppNavigation(
                     )
                 },
                 onBackClick = {
-                    adminMessage = ""
-                    currentScreen = AppScreen.AdminHome
+                            currentScreen = AppScreen.AdminHome
                 }
             )
 
@@ -2172,11 +956,10 @@ fun AppNavigation(
                 studentName = loggedInUserName,
                 onCoursesClick = {
                     currentScreen = AppScreen.StudentCourses
-                    loadCourses()
-                    loadAvailableCourses()
+                    studentCoursesViewModel.loadCourses()
                 },
-                coursesCount = courses.size,
-                quizzesTakenCount = quizzesTakenCount,
+                coursesCount = studentCoursesUiState.courses.size,
+                quizzesTakenCount = studentLearningUiState.quizzesTakenCount,
                 onQuizzesClick = {
                     currentScreen = AppScreen.StudentQuizzes
                     loadStudentQuizzes()
@@ -2201,8 +984,10 @@ fun AppNavigation(
 
 
             AppScreen.StudentResults -> StudentResultsScreen(
-                results = studentResults,
-                loading = loading,
+                results = studentLearningUiState.results,
+                loading = studentLearningUiState.isLoadingResults,
+                selectedFilter = studentLearningUiState.selectedResultsFilter,
+                onFilterChange = studentLearningViewModel::updateResultsFilter,
 
                 onBackClick = {
                     currentScreen = AppScreen.StudentHome
@@ -2218,8 +1003,7 @@ fun AppNavigation(
 
                 onCoursesClick = {
                     currentScreen = AppScreen.StudentCourses
-                    loadCourses()
-                    loadAvailableCourses()
+                    studentCoursesViewModel.loadCourses()
                 },
 
                 onResultsClick = {
@@ -2241,58 +1025,18 @@ fun AppNavigation(
 
 
             AppScreen.StudentCourses -> StudentCoursesScreen(
-                courses = courses,
-                availableCourses = availableCourses,
-                isLoading = loading,
-                message = courseMessage,
-
-                onJoinCourse = { code ->
-                    scope.launch {
-                        loading = true
-
-                        try {
-                            val response = api.joinCourse(
-                                JoinCourseRequest(code)
-                            )
-
-                            if (response.isSuccessful) {
-                                courseMessage = "Joined course successfully"
-                                loadCourses()
-                            } else {
-                                courseMessage =
-                                    response.errorBody()?.string()
-                                        ?: "Could not join course"
-                            }
-
-                            Toast.makeText(
-                                context,
-                                courseMessage,
-                                Toast.LENGTH_LONG
-                            ).show()
-                        } catch (e: Exception) {
-                            Toast.makeText(
-                                context,
-                                "Connection error: ${e.message}",
-                                Toast.LENGTH_LONG
-                            ).show()
-                        } finally {
-                            loading = false
-                        }
-                    }
-                },
-
+                courses = studentCoursesUiState.courses,
+                availableCourses = studentCoursesUiState.availableCourses,
+                isLoading = studentCoursesUiState.isLoading,
+                message = studentCoursesUiState.message,
+                joinCode = studentCoursesUiState.joinCodeDraft,
+                onJoinCodeChange = studentCoursesViewModel::updateJoinCodeDraft,
+                onJoinCourse = { code -> studentCoursesViewModel.joinCourse(code) },
                 onCourseClick = { courseId ->
-                    loadCourseDetails(courseId)
+                    studentCoursesViewModel.loadCourseDetails(courseId)
                 },
-
-                onBackClick = {
-                    currentScreen = AppScreen.StudentHome
-                },
-
-                onHomeClick = {
-                    currentScreen = AppScreen.StudentHome
-                },
-
+                onBackClick = { currentScreen = AppScreen.StudentHome },
+                onHomeClick = { currentScreen = AppScreen.StudentHome },
                 onResultsClick = {
                     currentScreen = AppScreen.StudentResults
                     loadStudentResults()
@@ -2301,7 +1045,6 @@ fun AppNavigation(
                     previousScreen = AppScreen.StudentCourses
                     currentScreen = AppScreen.Settings
                 },
-
                 onAccountClick = {
                     previousScreen = AppScreen.StudentCourses
                     currentScreen = AppScreen.Account
@@ -2309,18 +1052,17 @@ fun AppNavigation(
             )
 
             AppScreen.StudentQuizzes -> StudentQuizzesScreen(
-                quizzes = studentQuizzes,
-                isLoading = loading,
+                quizzes = studentLearningUiState.quizzes,
+                isLoading = studentLearningUiState.isLoadingQuizzes,
                 onQuizClick = { quiz ->
-                    isStudentQuiz = true
-
                     loadQuiz(
                         CourseQuiz(
                             id = quiz.QuizId,
                             title = quiz.Title,
                             description = quiz.Description,
                             durationMinutes = quiz.DurationMinutes
-                        )
+                        ),
+                        fromStudent = true
                     )
                 },
                 onBackClick = {
@@ -2329,7 +1071,7 @@ fun AppNavigation(
             )
 
             AppScreen.CourseDetails -> {
-                val course = selectedCourse
+                val course = studentCoursesUiState.selectedCourse
 
                 if (course != null) {
                     CourseDetailsScreen(
@@ -2340,15 +1082,15 @@ fun AppNavigation(
                             currentScreen = AppScreen.StudentCourses
                         },
                         onQuizzesClick = {
-                            loadCourseQuizzes(course.CourseId)
+                            studentCoursesViewModel.loadCourseQuizzes(course.CourseId)
                         }
                     )
                 }
             }
 
             AppScreen.StudentProgress -> StudentProgressScreen(
-                results = studentResults,
-                loading = loading,
+                results = studentLearningUiState.results,
+                loading = studentLearningUiState.isLoadingResults,
                 onBackClick = {
                     currentScreen = AppScreen.StudentHome
                 },
@@ -2358,21 +1100,22 @@ fun AppNavigation(
             )
 
             AppScreen.CourseQuizzes -> {
-                val course = selectedCourse
+                val course = studentCoursesUiState.selectedCourse
 
                 if (course != null) {
                     CourseQuizzesScreen(
                         courseName = course.CourseName,
-                        quizzes = quizzes,
-                        isLoading = loading,
+                        quizzes = studentCoursesUiState.courseQuizzes.map {
+                            CourseQuiz(it.QuizId, it.Title, it.Description, it.DurationMinutes)
+                        },
+                        isLoading = studentCoursesUiState.isLoadingCourseQuizzes,
                         onQuizClick = { quizId ->
-                            val quiz = quizzes.find {
-                                it.id == quizId
-                            }
+                            val quiz = studentCoursesUiState.courseQuizzes.firstOrNull {
+                                it.QuizId == quizId
+                            }?.let { CourseQuiz(it.QuizId, it.Title, it.Description, it.DurationMinutes) }
 
                             if (quiz != null) {
-                                isStudentQuiz = false
-                                loadQuiz(quiz)
+                                loadQuiz(quiz, fromStudent = false)
                             }
                         },
                         onBackClick = {
@@ -2420,26 +1163,27 @@ fun AppNavigation(
                 courses = instructorCourses,
                 isLoading = loading,
                 onCreateCourse = {
-                    courseMessage = ""
                     currentScreen = AppScreen.CreateCourse
                 },
                 onCourseClick = { course ->
-                    selectedInstructorCourse = course
+                    instructorViewModel.selectCourse(course)
 
                     if (isSelectingCourseForQuiz) {
-                        isSelectingCourseForQuiz = false
-                        quizMessage = ""
+                        instructorViewModel.setSelectingCourseForQuiz(false)
                         currentScreen = AppScreen.CreateQuiz
                     } else {
                         currentScreen = AppScreen.InstructorCourseDetails
                     }
                 },
                 onCourseProgressClick = { course ->
-                    selectedInstructorCourse = course
+                    instructorViewModel.selectCourse(course)
                     currentScreen = AppScreen.InstructorProgress
                     loadCourseProgress(course.CourseId)
                 },
                 onBackClick = {
+                    if (isSelectingCourseForQuiz) {
+                        instructorViewModel.setSelectingCourseForQuiz(false)
+                    }
                     currentScreen = AppScreen.InstructorHome
                 },
                 onHomeClick = {
@@ -2473,6 +1217,11 @@ fun AppNavigation(
                     progress = courseProgress,
                     isLoading = loading,
                     errorMessage = progressError,
+                    searchQuery = instructorUiState.progressSearchQuery,
+                    selectedFilter = instructorUiState.progressStudentFilter,
+                    filteredStudents = instructorUiState.filteredProgressStudents,
+                    onSearchQueryChange = instructorViewModel::updateProgressSearchQuery,
+                    onFilterChange = instructorViewModel::updateProgressStudentFilter,
                     onRefresh = {
                         selectedInstructorCourse?.let { course ->
                             loadCourseProgress(course.CourseId)
@@ -2507,7 +1256,7 @@ fun AppNavigation(
                             currentScreen = AppScreen.InstructorCourses
                         }
                     )
-                } ?: Text("No course selected")
+                } ?: Text(stringResource(R.string.no_course_selected))
             }
 
             AppScreen.InstructorCourseQuizzes -> {
@@ -2517,8 +1266,7 @@ fun AppNavigation(
                         quizzes = instructorQuizzes,
                         isLoading = loading,
                         onCreateQuiz = {
-                            quizMessage = ""
-                            currentScreen = AppScreen.CreateQuiz
+                                                currentScreen = AppScreen.CreateQuiz
                         },
                         onQuizClick = { quiz ->
                             Toast.makeText(
@@ -2531,13 +1279,14 @@ fun AppNavigation(
                             currentScreen = AppScreen.InstructorCourseDetails
                         }
                     )
-                } ?: Text("No course selected")
+                } ?: Text(stringResource(R.string.no_course_selected))
             }
 
 
             AppScreen.InstructorQuizzes -> {
                 InstructorQuizzesScreen(
                     quizzes = instructorQuizzes,
+                    locallyPublishedQuizIds = instructorUiState.locallyPublishedQuizIds,
                     isLoading = loading,
 
                     onBackClick = {
@@ -2545,7 +1294,7 @@ fun AppNavigation(
                     },
 
                     onAddQuizClick = {
-                        isSelectingCourseForQuiz = true
+                        instructorViewModel.setSelectingCourseForQuiz(true)
                         currentScreen = AppScreen.InstructorCourses
                         loadInstructorCourses()
                     },
@@ -2555,28 +1304,28 @@ fun AppNavigation(
                     },
 
                     onQuizClick = { quiz ->
-                        selectedQuiz = CourseQuiz(
+                        instructorViewModel.selectQuiz(CourseQuiz(
                             id = quiz.QuizId,
                             title = quiz.Title,
                             description = quiz.Description ?: "",
                             durationMinutes = quiz.DurationMinutes
-                        )
+                        ))
 
-                        essaySubmissions = emptyList()
+                        instructorViewModel.clearEssaySubmissions()
                         currentScreen = AppScreen.InstructorEssaySubmissions
                         loadEssaySubmissions(quiz.QuizId)
                     },
 
                     onManageQuestionsClick = { quiz ->
-                        selectedQuiz = CourseQuiz(
+                        instructorViewModel.selectQuiz(CourseQuiz(
                             id = quiz.QuizId,
                             title = quiz.Title,
                             description = quiz.Description ?: "",
                             durationMinutes = quiz.DurationMinutes
-                        )
+                        ))
 
-                        questionMessage = ""
-                        instructorQuestions = emptyList()
+                        instructorViewModel.clearMessage()
+                        instructorViewModel.clearQuestions()
                         currentScreen = AppScreen.InstructorQuizQuestions
                         loadInstructorQuestions()
                     },
@@ -2614,8 +1363,8 @@ fun AppNavigation(
                     quizTitle = selectedQuiz?.title ?: "",
                     questions = instructorQuestions,
                     isLoadingQuestions = loadingInstructorQuestions,
-                    isLoading = savingQuestion,
-                    message = questionMessage,
+                    isLoading = instructorUiState.isLoading,
+                    message = instructorUiState.message.orEmpty(),
                     onBackClick = {
                         currentScreen = AppScreen.InstructorQuizzes
                     },
@@ -2623,25 +1372,12 @@ fun AppNavigation(
                         loadInstructorQuestions()
                     },
                     onDeleteQuestion = { questionId ->
-                        scope.launch {
-                            try {
-                                questionMessage = "Deleting question..."
-
-                                val response = api.deleteQuestion(questionId)
-
-                                if (response.isSuccessful) {
-                                    questionMessage =
-                                        "Question deleted successfully"
-                                    loadInstructorQuestions()
-                                } else {
-                                    questionMessage =
-                                        response.errorBody()?.string()
-                                            ?: "Failed to delete question"
-                                }
-                            } catch (e: Exception) {
-                                questionMessage =
-                                    "Connection error: ${e.message}"
-                            }
+                        val quizId = selectedQuiz?.id
+                        if (quizId == null) {
+                            instructorViewModel.showMessage("No quiz selected")
+                        } else {
+                            instructorViewModel.clearMessage()
+                            instructorViewModel.deleteQuestion(questionId, quizId)
                         }
                     },
                     onUpdateQuestion = {
@@ -2663,6 +1399,19 @@ fun AppNavigation(
                     onReorderQuestions = { questionIds ->
                         reorderQuestions(questionIds)
                     },
+                    editingQuestionId = instructorUiState.editingQuestionId,
+                    questionText = instructorUiState.questionDraftText,
+                    points = instructorUiState.questionDraftPoints,
+                    questionType = instructorUiState.questionDraftType,
+                    options = instructorUiState.questionDraftOptions,
+                    orderedQuestionIds = instructorUiState.orderedQuestionIds,
+                    onBeginNewQuestion = { instructorViewModel.beginNewQuestion() },
+                    onBeginEditQuestion = { rows -> instructorViewModel.beginEditQuestion(rows) },
+                    onQuestionTextChange = { instructorViewModel.updateQuestionDraftText(it) },
+                    onPointsChange = { instructorViewModel.updateQuestionDraftPoints(it) },
+                    onQuestionTypeChange = { instructorViewModel.updateQuestionDraftType(it) },
+                    onOptionsChange = { instructorViewModel.updateQuestionDraftOptions(it) },
+                    onClearQuestionDraft = { instructorViewModel.clearQuestionDraft() },
                     onSaveQuestion = {
                             questionText,
                             questionType,
@@ -2683,10 +1432,10 @@ fun AppNavigation(
                 InstructorEssaySubmissionsScreen(
                     submissions = essaySubmissions,
                     isLoading = loadingEssaySubmissions,
-                    errorMessage = essaySubmissionsError,
+                    errorMessage = instructorUiState.message.orEmpty(),
                     onSubmissionClick = { submission ->
-                        selectedEssaySubmission = submission
-                        essayAnswers = emptyList()
+                        instructorViewModel.selectEssaySubmission(submission)
+                        instructorViewModel.clearEssayAnswers()
                         currentScreen = AppScreen.InstructorEssayAnswers
                         loadEssayAnswers(submission.AttemptId)
                     },
@@ -2705,7 +1454,11 @@ fun AppNavigation(
                 InstructorEssayGradingScreen(
                     answers = essayAnswers,
                     isLoading = loadingEssayAnswers,
-                    isSaving = savingEssayGrade,
+                    isSaving = instructorUiState.isSaving,
+                    gradeDrafts = instructorUiState.essayGradeDrafts,
+                    onGradeDraftChange = { questionId, value ->
+                        instructorViewModel.updateEssayGradeDraft(questionId, value)
+                    },
                     onGrade = { answer, points ->
                         saveEssayGrade(answer, points)
                     },
@@ -2725,57 +1478,17 @@ fun AppNavigation(
             // =====================================
 
             AppScreen.CreateCourse -> CreateCourseScreen(
-                isLoading = loading,
-                message = courseMessage,
+                isLoading = instructorUiState.isLoading,
+                message = instructorUiState.message.orEmpty(),
+                courseName = instructorUiState.courseDraftName,
+                joinCode = instructorUiState.courseDraftJoinCode,
+                onCourseNameChange = instructorViewModel::updateCourseDraftName,
+                onJoinCodeChange = instructorViewModel::updateCourseDraftJoinCode,
                 onCreateCourse = { courseName, joinCode ->
-                    scope.launch {
-                        loading = true
-                        courseMessage = ""
-
-                        try {
-                            val response = api.createCourse(
-                                CreateCourseRequest(
-                                    courseName = courseName,
-                                    joinCode = joinCode
-                                )
-                            )
-
-                            if (response.isSuccessful) {
-                                Toast.makeText(
-                                    context,
-                                    response.body()?.message
-                                        ?: "Course created successfully",
-                                    Toast.LENGTH_LONG
-                                ).show()
-
-                                courseMessage = ""
-                                currentScreen = AppScreen.InstructorHome
-                            } else {
-                                courseMessage =
-                                    "Failed to create course. Please check the course name and join code."
-
-                                Toast.makeText(
-                                    context,
-                                    courseMessage,
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }
-                        } catch (e: Exception) {
-                            courseMessage =
-                                "Connection error: ${e.message}"
-
-                            Toast.makeText(
-                                context,
-                                courseMessage,
-                                Toast.LENGTH_LONG
-                            ).show()
-                        } finally {
-                            loading = false
-                        }
-                    }
+                    instructorViewModel.createCourse(courseName, joinCode)
                 },
                 onBackClick = {
-                    courseMessage = ""
+                    instructorViewModel.clearMessage()
                     currentScreen = AppScreen.InstructorHome
                 }
             )
@@ -2785,9 +1498,15 @@ fun AppNavigation(
                     CreateQuizScreen(
                         courseName = course.CourseName,
                         isLoading = loading,
-                        message = quizMessage.takeIf {
-                            it.isNotBlank()
-                        },
+                        message = instructorUiState.message,
+                        title = instructorUiState.quizDraftTitle,
+                        description = instructorUiState.quizDraftDescription,
+                        duration = instructorUiState.quizDraftDuration,
+                        allowMultipleAttempts = instructorUiState.quizDraftAllowMultipleAttempts,
+                        onTitleChange = instructorViewModel::updateQuizDraftTitle,
+                        onDescriptionChange = instructorViewModel::updateQuizDraftDescription,
+                        onDurationChange = instructorViewModel::updateQuizDraftDuration,
+                        onAllowMultipleAttemptsChange = instructorViewModel::updateQuizDraftAllowMultipleAttempts,
                         onCreateQuiz = { title, description, duration, allowMultipleAttempts ->
                             createQuiz(
                                 courseId = course.CourseId,
@@ -2802,7 +1521,7 @@ fun AppNavigation(
                             loadAllInstructorQuizzes()
                         }
                     )
-                } ?: Text("No course selected")
+                } ?: Text(stringResource(R.string.no_course_selected))
             }
 
             // =====================================
@@ -2810,17 +1529,16 @@ fun AppNavigation(
             // =====================================
 
             AppScreen.QuizTaking -> {
-                val quiz = selectedQuiz
+                val quiz = quizAttemptUiState.selectedQuiz
 
                 if (quiz != null) {
                     QuizTakingScreen(
                         quizTitle = quiz.title,
-                        questions = questions,
-                        durationMinutes = quiz.durationMinutes,
-                        isLoading = loading,
-                        onSubmit = { answers, textAnswers ->
-                            submitQuiz(answers, textAnswers)
-                        },
+                        state = quizAttemptUiState,
+                        onSelectOption = quizAttemptViewModel::selectOption,
+                        onTextAnswerChange = quizAttemptViewModel::updateTextAnswer,
+                        onQuestionChange = quizAttemptViewModel::moveToQuestion,
+                        onSubmit = quizAttemptViewModel::submitCurrentQuiz,
                         onBackClick = {
                             currentScreen = if (isStudentQuiz) {
                                 AppScreen.StudentQuizzes
@@ -2834,12 +1552,12 @@ fun AppNavigation(
 
             AppScreen.QuizResult -> {
                 QuizResultScreen(
-                    quizTitle = completedQuizTitle,
-                    score = quizResultScore,
-                    totalPoints = quizResultTotalPoints,
-                    passed = quizResultPassed,
-                    status = quizResultStatus,
-                    attemptsRemaining = quizAttemptsRemaining,
+                    quizTitle = quizAttemptUiState.selectedQuiz?.title ?: "Quiz",
+                    score = if (quizAttemptUiState.result?.status.equals("Pending", ignoreCase = true)) 0.0 else quizAttemptUiState.result?.score ?: 0.0,
+                    totalPoints = if (quizAttemptUiState.result?.status.equals("Pending", ignoreCase = true)) 0.0 else quizAttemptUiState.result?.totalPoints ?: 0.0,
+                    passed = if (quizAttemptUiState.result?.status.equals("Pending", ignoreCase = true)) false else quizAttemptUiState.result?.passed ?: false,
+                    status = quizAttemptUiState.result?.status?.trim() ?: "Failed",
+                    attemptsRemaining = quizAttemptUiState.result?.attemptsRemaining ?: 0,
                     onBackClick = {
                         currentScreen = if (isStudentQuiz) {
                             AppScreen.StudentQuizzes
@@ -2898,8 +1616,7 @@ fun AppNavigation(
 
                         else -> {
                             currentScreen = AppScreen.StudentCourses
-                            loadCourses()
-                            loadAvailableCourses()
+                            studentCoursesViewModel.loadCourses()
                         }
                     }
                 },
@@ -2913,8 +1630,7 @@ fun AppNavigation(
 
                 onStudentsClick = {
                     if (loggedInUserRole.trim().lowercase() == "admin") {
-                        adminStudentSearch = ""
-                        loadAdminStudents("")
+                            loadAdminStudents("")
                         currentScreen = AppScreen.AdminStudents
                     }
                 },

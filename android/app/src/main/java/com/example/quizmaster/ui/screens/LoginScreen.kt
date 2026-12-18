@@ -27,50 +27,37 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.quizmaster.R
-
-private val LoginNavy = Color(0xFF172554)
-private val LoginBlue = Color(0xFF4169E1)
-private val LoginMuted = Color(0xFF64748B)
-private val LoginBackground = Color(0xFFF5F7FF)
-
-private val LoginColorScheme = lightColorScheme(
-    primary = LoginBlue,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFE5ECFF),
-    onPrimaryContainer = LoginNavy,
-    secondary = LoginBlue,
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE8EEFF),
-    onSecondaryContainer = LoginNavy,
-    background = LoginBackground,
-    onBackground = LoginNavy,
-    surface = Color.White,
-    onSurface = LoginNavy,
-    surfaceVariant = Color(0xFFE8EEFF),
-    onSurfaceVariant = LoginMuted,
-    outline = Color(0xFFD9E1F2),
-    error = Color(0xFFB91C1C),
-    onError = Color.White
-)
+import com.example.quizmaster.ui.theme.Typography
+import com.example.quizmaster.ui.theme.LoginBlue
 
 @Composable
 fun LoginScreen(
-    onLoginClick: (String, String) -> Unit,
+    email: String,
+    password: String,
+    onEmailChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onLoginClick: () -> Unit,
     onRegisterClick: () -> Unit,
     onBackClick: () -> Unit
 ) {
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
 
+    // Keep the app-selected light/dark palette; only retain the login brand accent.
+    val loginColorScheme = MaterialTheme.colorScheme.copy(
+        primary = LoginBlue,
+        onPrimary = Color.White,
+        secondary = LoginBlue,
+        onSecondary = Color.White
+    )
+
     MaterialTheme(
-        colorScheme = LoginColorScheme,
-        typography = Typography()
+        colorScheme = loginColorScheme,
+        typography = Typography
     ) {
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = LoginBackground,
-            contentColor = LoginNavy
+            color = loginColorScheme.background,
+            contentColor = loginColorScheme.onBackground
         ) {
             Box(
                 modifier = Modifier.fillMaxSize()
@@ -92,8 +79,8 @@ fun LoginScreen(
                         Surface(
                             onClick = onBackClick,
                             shape = RoundedCornerShape(12.dp),
-                            color = Color.White,
-                            contentColor = LoginNavy,
+                            color = loginColorScheme.surface,
+                            contentColor = loginColorScheme.onBackground,
                             shadowElevation = 2.dp
                         ) {
                             Row(
@@ -107,12 +94,12 @@ fun LoginScreen(
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                     contentDescription = null,
-                                    tint = LoginNavy
+                                    tint = loginColorScheme.onBackground
                                 )
 
                                 Text(
                                     text = stringResource(R.string.back),
-                                    color = LoginNavy,
+                                    color = loginColorScheme.onBackground,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 14.sp
                                 )
@@ -127,7 +114,7 @@ fun LoginScreen(
                             .size(76.dp)
                             .background(
                                 brush = Brush.linearGradient(
-                                    colors = listOf(LoginNavy, LoginBlue)
+                                    colors = listOf(Color(0xFF172554), LoginBlue)
                                 ),
                                 shape = RoundedCornerShape(24.dp)
                             ),
@@ -147,14 +134,14 @@ fun LoginScreen(
                         text = stringResource(R.string.welcome_back),
                         fontSize = 30.sp,
                         fontWeight = FontWeight.Bold,
-                        color = LoginNavy
+                        color = loginColorScheme.onBackground
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
                         text = stringResource(R.string.sign_in_subtitle),
-                        color = LoginMuted,
+                        color = loginColorScheme.onSurfaceVariant,
                         fontSize = 14.sp
                     )
 
@@ -162,7 +149,7 @@ fun LoginScreen(
 
                     OutlinedTextField(
                         value = email,
-                        onValueChange = { email = it },
+                        onValueChange = onEmailChange,
                         modifier = Modifier.fillMaxWidth(),
                         label = {
                             Text(stringResource(R.string.email_address))
@@ -180,18 +167,18 @@ fun LoginScreen(
                         ),
                         shape = RoundedCornerShape(16.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = LoginNavy,
-                            unfocusedTextColor = LoginNavy,
-                            disabledTextColor = LoginMuted,
+                            focusedTextColor = loginColorScheme.onBackground,
+                            unfocusedTextColor = loginColorScheme.onBackground,
+                            disabledTextColor = loginColorScheme.onSurfaceVariant,
                             focusedBorderColor = LoginBlue,
-                            unfocusedBorderColor = Color(0xFFD9E1F2),
+                            unfocusedBorderColor = loginColorScheme.outline,
                             focusedLabelColor = LoginBlue,
-                            unfocusedLabelColor = LoginMuted,
+                            unfocusedLabelColor = loginColorScheme.onSurfaceVariant,
                             cursorColor = LoginBlue,
                             focusedLeadingIconColor = LoginBlue,
                             unfocusedLeadingIconColor = LoginBlue,
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = Color.White
+                            focusedContainerColor = loginColorScheme.surface,
+                            unfocusedContainerColor = loginColorScheme.surface
                         )
                     )
 
@@ -199,7 +186,7 @@ fun LoginScreen(
 
                     OutlinedTextField(
                         value = password,
-                        onValueChange = { password = it },
+                        onValueChange = onPasswordChange,
                         modifier = Modifier.fillMaxWidth(),
                         label = {
                             Text(stringResource(R.string.password))
@@ -234,7 +221,7 @@ fun LoginScreen(
                                     } else {
                                         stringResource(R.string.show)
                                     },
-                                    tint = LoginMuted
+                                    tint = loginColorScheme.onSurfaceVariant
                                 )
                             }
                         },
@@ -243,20 +230,20 @@ fun LoginScreen(
                         ),
                         shape = RoundedCornerShape(16.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = LoginNavy,
-                            unfocusedTextColor = LoginNavy,
-                            disabledTextColor = LoginMuted,
+                            focusedTextColor = loginColorScheme.onBackground,
+                            unfocusedTextColor = loginColorScheme.onBackground,
+                            disabledTextColor = loginColorScheme.onSurfaceVariant,
                             focusedBorderColor = LoginBlue,
-                            unfocusedBorderColor = Color(0xFFD9E1F2),
+                            unfocusedBorderColor = loginColorScheme.outline,
                             focusedLabelColor = LoginBlue,
-                            unfocusedLabelColor = LoginMuted,
+                            unfocusedLabelColor = loginColorScheme.onSurfaceVariant,
                             cursorColor = LoginBlue,
                             focusedLeadingIconColor = LoginBlue,
                             unfocusedLeadingIconColor = LoginBlue,
-                            focusedTrailingIconColor = LoginMuted,
-                            unfocusedTrailingIconColor = LoginMuted,
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = Color.White
+                            focusedTrailingIconColor = loginColorScheme.onSurfaceVariant,
+                            unfocusedTrailingIconColor = loginColorScheme.onSurfaceVariant,
+                            focusedContainerColor = loginColorScheme.surface,
+                            unfocusedContainerColor = loginColorScheme.surface
                         )
                     )
 
@@ -264,7 +251,7 @@ fun LoginScreen(
 
                     Button(
                         onClick = {
-                            onLoginClick(email.trim(), password)
+                            onLoginClick()
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -299,7 +286,7 @@ fun LoginScreen(
                     ) {
                         Text(
                             text = stringResource(R.string.dont_have_account),
-                            color = LoginMuted,
+                            color = loginColorScheme.onSurfaceVariant,
                             fontSize = 13.sp
                         )
 

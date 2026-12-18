@@ -29,29 +29,30 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-private val CreateInstructorBlue = Color(0xFF3159A8)
-private val CreateInstructorNavy = Color(0xFF142B52)
+import androidx.compose.ui.res.stringResource
+import com.example.quizmaster.R
+import com.example.quizmaster.ui.theme.CreateInstructorBlue
+import com.example.quizmaster.ui.theme.CreateInstructorNavy
 
 @Composable
 fun CreateInstructorScreen(
     isLoading: Boolean,
     message: String,
+    fullName: String,
+    email: String,
+    password: String,
+    college: String,
+    department: String,
+    specialization: String,
+    academicDegree: String,
+    phoneNumber: String,
+    onFieldChange: (String, String) -> Unit,
     onCreateInstructor: (
         String, String, String, String, String, String, String, String
     ) -> Unit,
     onBackClick: () -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
-
-    var fullName by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var college by remember { mutableStateOf("") }
-    var department by remember { mutableStateOf("") }
-    var specialization by remember { mutableStateOf("") }
-    var academicDegree by remember { mutableStateOf("") }
-    var phoneNumber by remember { mutableStateOf("") }
 
     Column(
         modifier = Modifier
@@ -69,20 +70,20 @@ fun CreateInstructorScreen(
             IconButton(onClick = onBackClick) {
                 Icon(
                     Icons.Default.ArrowBack,
-                    contentDescription = "Back",
+                    contentDescription = stringResource(R.string.create_instructor_back),
                     tint = Color.White
                 )
             }
 
             Column(modifier = Modifier.padding(start = 4.dp)) {
                 Text(
-                    "Create Instructor",
+                    stringResource(R.string.create_instructor_title),
                     color = Color.White,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    "Add a new instructor account",
+                    stringResource(R.string.create_instructor_subtitle),
                     color = Color.White.copy(alpha = 0.75f),
                     fontSize = 12.sp
                 )
@@ -127,14 +128,14 @@ fun CreateInstructorScreen(
 
                     Column {
                         Text(
-                            "New Instructor",
+                            stringResource(R.string.create_instructor_new_heading),
                             color = Color.White,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "Complete the information below to create an instructor account.",
+                            stringResource(R.string.create_instructor_intro),
                             color = Color.White.copy(alpha = 0.85f),
                             fontSize = 12.sp,
                             lineHeight = 18.sp
@@ -157,30 +158,30 @@ fun CreateInstructorScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     SectionTitle(
-                        title = "Account Information",
-                        subtitle = "Basic login details",
+                        title = stringResource(R.string.create_instructor_account_info),
+                        subtitle = stringResource(R.string.create_instructor_basic_login),
                         icon = Icons.Default.Badge
                     )
 
                     InstructorInput(
-                        label = "Full Name",
+                        label = stringResource(R.string.create_instructor_full_name),
                         value = fullName,
-                        onValueChange = { fullName = it },
+                        onValueChange = { onFieldChange("fullName", it) },
                         icon = Icons.Default.Person
                     )
 
                     InstructorInput(
-                        label = "Email Address",
+                        label = stringResource(R.string.create_instructor_email),
                         value = email,
-                        onValueChange = { email = it },
+                        onValueChange = { onFieldChange("email", it) },
                         icon = Icons.Default.Email,
                         keyboardType = KeyboardType.Email
                     )
 
                     InstructorInput(
-                        label = "Password",
+                        label = stringResource(R.string.create_instructor_password),
                         value = password,
-                        onValueChange = { password = it },
+                        onValueChange = { onFieldChange("password", it) },
                         icon = Icons.Default.Lock,
                         keyboardType = KeyboardType.Password,
                         isPassword = true
@@ -202,43 +203,43 @@ fun CreateInstructorScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     SectionTitle(
-                        title = "Academic Information",
-                        subtitle = "Instructor's academic details",
+                        title = stringResource(R.string.create_instructor_academic_info),
+                        subtitle = stringResource(R.string.create_instructor_academic_details),
                         icon = Icons.Default.School
                     )
 
                     InstructorInput(
-                        label = "College",
+                        label = stringResource(R.string.create_instructor_college),
                         value = college,
-                        onValueChange = { college = it },
+                        onValueChange = { onFieldChange("college", it) },
                         icon = Icons.Default.School
                     )
 
                     InstructorInput(
-                        label = "Department",
+                        label = stringResource(R.string.create_instructor_department),
                         value = department,
-                        onValueChange = { department = it },
+                        onValueChange = { onFieldChange("department", it) },
                         icon = Icons.Default.Business
                     )
 
                     InstructorInput(
-                        label = "Specialization",
+                        label = stringResource(R.string.create_instructor_specialization),
                         value = specialization,
-                        onValueChange = { specialization = it },
+                        onValueChange = { onFieldChange("specialization", it) },
                         icon = Icons.Default.WorkspacePremium
                     )
 
                     InstructorInput(
-                        label = "Academic Degree",
+                        label = stringResource(R.string.create_instructor_degree),
                         value = academicDegree,
-                        onValueChange = { academicDegree = it },
+                        onValueChange = { onFieldChange("academicDegree", it) },
                         icon = Icons.Default.Badge
                     )
 
                     InstructorInput(
-                        label = "Phone Number",
+                        label = stringResource(R.string.create_instructor_phone),
                         value = phoneNumber,
-                        onValueChange = { phoneNumber = it },
+                        onValueChange = { onFieldChange("phoneNumber", it) },
                         icon = Icons.Default.Phone,
                         keyboardType = KeyboardType.Phone
                     )
@@ -304,7 +305,7 @@ fun CreateInstructorScreen(
                     )
                     Spacer(Modifier.width(9.dp))
                     Text(
-                        "Create Instructor",
+                        stringResource(R.string.create_instructor_title),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     )

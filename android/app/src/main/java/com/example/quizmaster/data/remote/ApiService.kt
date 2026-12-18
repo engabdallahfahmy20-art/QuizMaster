@@ -54,7 +54,8 @@ data class InstructorCourseDto(
     val CourseId: Int,
     val CourseName: String,
     val JoinCode: String,
-    val CreatedAt: String? = null
+    val CreatedAt: String? = null,
+    val IsActive: Boolean
 )
 
 data class InstructorCoursesResponse(
@@ -256,7 +257,13 @@ data class StudentResultDto(
     val TotalPoints: Double,
     val GradingStatus: String? = null,
     val StartedAt: String?,
-    val SubmittedAt: String?
+    val SubmittedAt: String?,
+    val IsViolation: Boolean = false,
+    val ViolationReason: String? = null
+)
+
+data class ViolationRequest(
+    val reason: String
 )
 
 data class InstructorResultsResponse(
@@ -648,6 +655,12 @@ interface ApiService {
         @Path("attemptId") attemptId: Int,
         @Body request: SubmitAttemptRequest
     ): Response<SubmitAttemptResponse>
+
+    @POST("api/attempts/{attemptId}/violation")
+    suspend fun reportViolation(
+        @Path("attemptId") attemptId: Int,
+        @Body request: ViolationRequest
+    ): Response<ApiMessageResponse>
 
     @GET("api/attempts/student/quizzes-taken")
     suspend fun getQuizzesTaken(): Response<QuizzesTakenResponse>

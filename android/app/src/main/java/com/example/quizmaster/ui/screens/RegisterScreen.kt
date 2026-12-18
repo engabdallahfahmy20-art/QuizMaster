@@ -1,6 +1,11 @@
 
 package com.example.quizmaster.ui.screens
 
+import androidx.compose.ui.res.stringResource
+
+import com.example.quizmaster.R
+import com.example.quizmaster.ui.theme.Typography
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -30,61 +35,51 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-private val RegisterNavy = Color(0xFF172554)
-private val RegisterBlue = Color(0xFF4169E1)
-private val RegisterMuted = Color(0xFF64748B)
-private val RegisterBackground = Color(0xFFF5F7FF)
-
-private val RegisterColorScheme = lightColorScheme(
-    primary = RegisterBlue,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFE5ECFF),
-    onPrimaryContainer = RegisterNavy,
-    secondary = RegisterBlue,
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE8EEFF),
-    onSecondaryContainer = RegisterNavy,
-    background = RegisterBackground,
-    onBackground = RegisterNavy,
-    surface = Color.White,
-    onSurface = RegisterNavy,
-    surfaceVariant = Color(0xFFE8EEFF),
-    onSurfaceVariant = RegisterMuted,
-    outline = Color(0xFFD9E1F2),
-    error = Color(0xFFB91C1C),
-    onError = Color.White
-)
+import com.example.quizmaster.ui.theme.RegisterBlue
 
 @Composable
 fun RegisterScreen(
-    onRegisterClick: (
-        String, String, String, String, String,
-        String, String, String, String
-    ) -> Unit,
+    fullName: String,
+    email: String,
+    password: String,
+    age: String,
+    academicYear: String,
+    college: String,
+    department: String,
+    specialization: String,
+    phoneNumber: String,
+    onFullNameChange: (String) -> Unit,
+    onEmailChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onAgeChange: (String) -> Unit,
+    onAcademicYearChange: (String) -> Unit,
+    onCollegeChange: (String) -> Unit,
+    onDepartmentChange: (String) -> Unit,
+    onSpecializationChange: (String) -> Unit,
+    onPhoneNumberChange: (String) -> Unit,
+    onRegisterClick: () -> Unit,
     onLoginClick: () -> Unit,
     onBackClick: () -> Unit
 ) {
-    var fullName by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
 
-    var age by remember { mutableStateOf("") }
-    var academicYear by remember { mutableStateOf("") }
-    var college by remember { mutableStateOf("") }
-    var department by remember { mutableStateOf("") }
-    var specialization by remember { mutableStateOf("") }
-    var phoneNumber by remember { mutableStateOf("") }
+
+    // Inherit the selected app theme instead of forcing a light-only registration theme.
+    val registerColorScheme = MaterialTheme.colorScheme.copy(
+        primary = RegisterBlue,
+        onPrimary = Color.White,
+        secondary = RegisterBlue,
+        onSecondary = Color.White
+    )
 
     MaterialTheme(
-        colorScheme = RegisterColorScheme,
-        typography = Typography()
+        colorScheme = registerColorScheme,
+        typography = Typography
     ) {
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = RegisterBackground,
-            contentColor = RegisterNavy
+            color = registerColorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onBackground
         ) {
             Column(
                 modifier = Modifier
@@ -102,8 +97,8 @@ fun RegisterScreen(
                     Surface(
                         onClick = onBackClick,
                         shape = RoundedCornerShape(12.dp),
-                        color = Color.White,
-                        contentColor = RegisterNavy,
+                        color = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onBackground,
                         shadowElevation = 2.dp
                     ) {
                         Row(
@@ -117,11 +112,11 @@ fun RegisterScreen(
                             Icon(
                                 imageVector = Icons.Default.ArrowBack,
                                 contentDescription = null,
-                                tint = RegisterNavy
+                                tint = MaterialTheme.colorScheme.onBackground
                             )
                             Text(
-                                text = "Back",
-                                color = RegisterNavy,
+                                text = stringResource(R.string.back),
+                                color = MaterialTheme.colorScheme.onBackground,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp
                             )
@@ -137,7 +132,7 @@ fun RegisterScreen(
                         .size(72.dp)
                         .background(
                             brush = Brush.linearGradient(
-                                colors = listOf(RegisterNavy, RegisterBlue)
+                                colors = listOf(Color(0xFF172554), RegisterBlue)
                             ),
                             shape = RoundedCornerShape(22.dp)
                         ),
@@ -154,17 +149,17 @@ fun RegisterScreen(
                 Spacer(modifier = Modifier.height(20.dp))
 
                 Text(
-                    text = "Create Student Account",
+                    text = stringResource(R.string.create_student_account),
                     fontSize = 27.sp,
                     fontWeight = FontWeight.Bold,
-                    color = RegisterNavy
+                    color = MaterialTheme.colorScheme.onBackground
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "Join QuizMaster and complete your profile",
-                    color = RegisterMuted,
+                    text = stringResource(R.string.join_quizmaster_complete_profile),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 13.sp
                 )
 
@@ -172,16 +167,16 @@ fun RegisterScreen(
 
                 // Account Information
                 RegisterSectionTitle(
-                    title = "Account Information",
-                    navy = RegisterNavy
+                    title = stringResource(R.string.account_information),
+                    navy = MaterialTheme.colorScheme.onBackground
                 )
 
                 Spacer(modifier = Modifier.height(14.dp))
 
                 RegisterTextField(
                     value = fullName,
-                    onValueChange = { fullName = it },
-                    label = "Full Name",
+                    onValueChange = onFullNameChange,
+                    label = stringResource(R.string.full_name),
                     icon = {
                         Icon(
                             Icons.Default.Badge,
@@ -195,8 +190,8 @@ fun RegisterScreen(
 
                 RegisterTextField(
                     value = email,
-                    onValueChange = { email = it },
-                    label = "Email Address",
+                    onValueChange = onEmailChange,
+                    label = stringResource(R.string.email_address),
                     icon = {
                         Icon(
                             Icons.Default.Email,
@@ -211,10 +206,10 @@ fun RegisterScreen(
 
                 OutlinedTextField(
                     value = password,
-                    onValueChange = { password = it },
+                    onValueChange = onPasswordChange,
                     modifier = Modifier.fillMaxWidth(),
                     label = {
-                        Text("Password (minimum 8 characters)")
+                        Text(stringResource(R.string.password_minimum_hint))
                     },
                     leadingIcon = {
                         Icon(
@@ -236,7 +231,7 @@ fun RegisterScreen(
                                     Icons.Default.Visibility
                                 },
                                 contentDescription = null,
-                                tint = RegisterMuted
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     },
@@ -257,8 +252,8 @@ fun RegisterScreen(
 
                 // Student Information
                 RegisterSectionTitle(
-                    title = "Student Information",
-                    navy = RegisterNavy
+                    title = stringResource(R.string.student_information),
+                    navy = MaterialTheme.colorScheme.onBackground
                 )
 
                 Spacer(modifier = Modifier.height(14.dp))
@@ -266,9 +261,9 @@ fun RegisterScreen(
                 RegisterTextField(
                     value = age,
                     onValueChange = {
-                        age = it.filter(Char::isDigit)
+                        onAgeChange(it)
                     },
-                    label = "Age",
+                    label = stringResource(R.string.age),
                     icon = {
                         Icon(
                             Icons.Default.CalendarToday,
@@ -283,8 +278,8 @@ fun RegisterScreen(
 
                 RegisterTextField(
                     value = academicYear,
-                    onValueChange = { academicYear = it },
-                    label = "Academic Year (e.g. First Year)",
+                    onValueChange = onAcademicYearChange,
+                    label = stringResource(R.string.academic_year_hint),
                     icon = {
                         Icon(
                             Icons.Default.School,
@@ -298,8 +293,8 @@ fun RegisterScreen(
 
                 RegisterTextField(
                     value = college,
-                    onValueChange = { college = it },
-                    label = "College",
+                    onValueChange = onCollegeChange,
+                    label = stringResource(R.string.college),
                     icon = {
                         Icon(
                             Icons.Default.Domain,
@@ -313,8 +308,8 @@ fun RegisterScreen(
 
                 RegisterTextField(
                     value = department,
-                    onValueChange = { department = it },
-                    label = "Department",
+                    onValueChange = onDepartmentChange,
+                    label = stringResource(R.string.department),
                     icon = {
                         Icon(
                             Icons.Default.Domain,
@@ -328,8 +323,8 @@ fun RegisterScreen(
 
                 RegisterTextField(
                     value = specialization,
-                    onValueChange = { specialization = it },
-                    label = "Specialization",
+                    onValueChange = onSpecializationChange,
+                    label = stringResource(R.string.specialization),
                     icon = {
                         Icon(
                             Icons.Default.School,
@@ -344,9 +339,9 @@ fun RegisterScreen(
                 RegisterTextField(
                     value = phoneNumber,
                     onValueChange = {
-                        phoneNumber = it.filter(Char::isDigit)
+                        onPhoneNumberChange(it)
                     },
-                    label = "Phone Number",
+                    label = stringResource(R.string.phone_number),
                     icon = {
                         Icon(
                             Icons.Default.Call,
@@ -362,17 +357,7 @@ fun RegisterScreen(
                 // Create Account Button
                 Button(
                     onClick = {
-                        onRegisterClick(
-                            fullName.trim(),
-                            email.trim(),
-                            password,
-                            age,
-                            academicYear.trim(),
-                            college.trim(),
-                            department.trim(),
-                            specialization.trim(),
-                            phoneNumber.trim()
-                        )
+                        onRegisterClick()
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -399,7 +384,7 @@ fun RegisterScreen(
                     )
                 ) {
                     Text(
-                        text = "Create Account",
+                        text = stringResource(R.string.create_account),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
@@ -414,8 +399,8 @@ fun RegisterScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Already have an account?",
-                        color = RegisterMuted,
+                        text = stringResource(R.string.already_have_account),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 13.sp
                     )
 
@@ -427,7 +412,7 @@ fun RegisterScreen(
                         )
                     ) {
                         Text(
-                            text = "Login",
+                            text = stringResource(R.string.login),
                             color = RegisterBlue,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
@@ -499,20 +484,20 @@ private fun RegisterTextField(
 @Composable
 private fun registerFieldColors() =
     OutlinedTextFieldDefaults.colors(
-        focusedTextColor = RegisterNavy,
-        unfocusedTextColor = RegisterNavy,
-        disabledTextColor = RegisterMuted,
+        focusedTextColor = MaterialTheme.colorScheme.onBackground,
+        unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
+        disabledTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
         focusedBorderColor = RegisterBlue,
-        unfocusedBorderColor = Color(0xFFD9E1F2),
+        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
         focusedLabelColor = RegisterBlue,
-        unfocusedLabelColor = RegisterMuted,
-        disabledLabelColor = RegisterMuted,
+        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
         cursorColor = RegisterBlue,
         focusedLeadingIconColor = RegisterBlue,
         unfocusedLeadingIconColor = RegisterBlue,
-        focusedTrailingIconColor = RegisterMuted,
-        unfocusedTrailingIconColor = RegisterMuted,
-        focusedContainerColor = Color.White,
-        unfocusedContainerColor = Color.White,
-        disabledContainerColor = Color(0xFFF5F7FF)
+        focusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        unfocusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        focusedContainerColor = MaterialTheme.colorScheme.surface,
+        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant
     )

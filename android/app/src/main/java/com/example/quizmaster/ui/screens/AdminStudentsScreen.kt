@@ -22,13 +22,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.quizmaster.data.remote.AdminStudentDto
-
-private val StudentGreen = Color(0xFF16865B)
+import com.example.quizmaster.model.Student
+import com.example.quizmaster.R
+import androidx.compose.ui.res.stringResource
+import com.example.quizmaster.ui.theme.AdminStudentsGreen
 
 @Composable
 fun AdminStudentsScreen(
-    students: List<AdminStudentDto>,
+    students: List<Student>,
     isLoading: Boolean,
     message: String,
     searchQuery: String,
@@ -57,7 +58,7 @@ fun AdminStudentsScreen(
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.admin_back),
                             tint = colorScheme.onPrimary
                         )
                     }
@@ -68,14 +69,14 @@ fun AdminStudentsScreen(
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(
-                            text = "Student Management",
+                            text = stringResource(R.string.admin_student_management),
                             style = MaterialTheme.typography.titleLarge,
                             color = colorScheme.onPrimary,
                             fontWeight = FontWeight.Bold
                         )
 
                         Text(
-                            text = "Manage and monitor all students",
+                            text = stringResource(R.string.admin_students_description),
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onPrimary.copy(alpha = 0.72f)
                         )
@@ -87,7 +88,7 @@ fun AdminStudentsScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
-                            contentDescription = "Refresh",
+                            contentDescription = stringResource(R.string.admin_refresh),
                             tint = colorScheme.onPrimary
                         )
                     }
@@ -113,7 +114,7 @@ fun AdminStudentsScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     StudentSummaryCard(
-                        title = "Total",
+                        title = stringResource(R.string.admin_total),
                         value = students.size.toString(),
                         icon = Icons.Default.People,
                         modifier = Modifier.weight(1f),
@@ -121,15 +122,15 @@ fun AdminStudentsScreen(
                     )
 
                     StudentSummaryCard(
-                        title = "Active",
+                        title = stringResource(R.string.admin_active),
                         value = activeStudents.toString(),
                         icon = Icons.Default.CheckCircle,
                         modifier = Modifier.weight(1f),
-                        iconColor = StudentGreen
+                        iconColor = AdminStudentsGreen
                     )
 
                     StudentSummaryCard(
-                        title = "Inactive",
+                        title = stringResource(R.string.admin_inactive),
                         value = inactiveStudents.toString(),
                         icon = Icons.Default.Person,
                         modifier = Modifier.weight(1f),
@@ -144,12 +145,12 @@ fun AdminStudentsScreen(
                     onValueChange = onSearchChange,
                     modifier = Modifier.fillMaxWidth(),
                     placeholder = {
-                        Text("Search by name or email")
+                        Text(stringResource(R.string.search_students_hint))
                     },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.Search,
-                            contentDescription = "Search",
+                            contentDescription = stringResource(R.string.admin_search),
                             tint = colorScheme.primary
                         )
                     },
@@ -162,7 +163,7 @@ fun AdminStudentsScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Refresh,
-                                    contentDescription = "Clear search",
+                                    contentDescription = stringResource(R.string.admin_clear_search),
                                     tint = colorScheme.onSurfaceVariant
                                 )
                             }
@@ -192,14 +193,14 @@ fun AdminStudentsScreen(
                 ) {
                     Column {
                         Text(
-                            text = "All Students",
+                            text = stringResource(R.string.admin_all_students),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.onSurface
                         )
 
                         Text(
-                            text = "${students.size} students found",
+                            text = stringResource(R.string.admin_students_found_count, students.size),
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onSurfaceVariant
                         )
@@ -210,7 +211,7 @@ fun AdminStudentsScreen(
                         color = colorScheme.primaryContainer
                     ) {
                         Text(
-                            text = "Students",
+                            text = stringResource(R.string.admin_students),
                             modifier = Modifier.padding(
                                 horizontal = 12.dp,
                                 vertical = 7.dp
@@ -270,7 +271,7 @@ fun AdminStudentsScreen(
                                 Spacer(Modifier.height(12.dp))
 
                                 Text(
-                                    text = "Loading students...",
+                                    text = stringResource(R.string.admin_loading_students),
                                     color = colorScheme.onSurfaceVariant
                                 )
                             }
@@ -368,7 +369,7 @@ private fun StudentSummaryCard(
 
 @Composable
 private fun AdminStudentCard(
-    student: AdminStudentDto,
+    student: Student,
     onToggleStatus: (Boolean) -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
@@ -450,7 +451,7 @@ private fun AdminStudentCard(
             Spacer(Modifier.height(14.dp))
 
             Text(
-                text = "STUDENT INFORMATION",
+                text = stringResource(R.string.admin_student_information),
                 style = MaterialTheme.typography.labelSmall,
                 color = colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.Bold
@@ -459,37 +460,37 @@ private fun AdminStudentCard(
             Spacer(Modifier.height(10.dp))
 
             StudentInfoRow(
-                label = "Student ID",
+                label = stringResource(R.string.admin_student_id),
                 value = student.UserId.toString()
             )
 
             StudentInfoRow(
-                label = "Age",
+                label = stringResource(R.string.admin_age),
                 value = student.Age.toString()
             )
 
             StudentInfoRow(
-                label = "Academic Year",
+                label = stringResource(R.string.admin_academic_year),
                 value = student.AcademicYear
             )
 
             StudentInfoRow(
-                label = "College",
+                label = stringResource(R.string.admin_college),
                 value = student.College
             )
 
             StudentInfoRow(
-                label = "Department",
+                label = stringResource(R.string.admin_department),
                 value = student.Department
             )
 
             StudentInfoRow(
-                label = "Specialization",
+                label = stringResource(R.string.admin_specialization),
                 value = student.Specialization
             )
 
             StudentInfoRow(
-                label = "Phone",
+                label = stringResource(R.string.admin_phone),
                 value = student.PhoneNumber
             )
 
@@ -511,12 +512,12 @@ private fun AdminStudentCard(
                 ) {
                     Text(
                         text = if (student.IsActive) {
-                            "Account Active"
+                            stringResource(R.string.admin_account_active)
                         } else {
-                            "Account Disabled"
+                            stringResource(R.string.admin_account_disabled)
                         },
                         color = if (student.IsActive) {
-                            StudentGreen
+                            AdminStudentsGreen
                         } else {
                             colorScheme.error
                         },
@@ -528,9 +529,9 @@ private fun AdminStudentCard(
 
                     Text(
                         text = if (student.IsActive) {
-                            "Student can access the app"
+                            stringResource(R.string.admin_student_access_enabled)
                         } else {
-                            "Student access is disabled"
+                            stringResource(R.string.admin_student_access_disabled)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = colorScheme.onSurfaceVariant
@@ -542,7 +543,7 @@ private fun AdminStudentCard(
                     onCheckedChange = onToggleStatus,
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = colorScheme.onPrimary,
-                        checkedTrackColor = StudentGreen,
+                        checkedTrackColor = AdminStudentsGreen,
                         uncheckedThumbColor = colorScheme.onPrimary,
                         uncheckedTrackColor = colorScheme.error
                     )
@@ -559,7 +560,7 @@ private fun StudentStatusBadge(
     val colorScheme = MaterialTheme.colorScheme
 
     val badgeColor = if (isActive) {
-        StudentGreen
+        AdminStudentsGreen
     } else {
         colorScheme.error
     }
@@ -599,7 +600,7 @@ private fun StudentStatusBadge(
             Spacer(Modifier.width(5.dp))
 
             Text(
-                text = if (isActive) "Active" else "Inactive",
+                text = if (isActive) stringResource(R.string.admin_active) else stringResource(R.string.admin_inactive),
                 color = badgeTextColor,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold
@@ -672,9 +673,9 @@ private fun EmptyStudentsState(
 
             Text(
                 text = if (hasSearch) {
-                    "No Matching Students"
+                    stringResource(R.string.admin_no_matching_students)
                 } else {
-                    "No Students Found"
+                    stringResource(R.string.admin_no_students_found)
                 },
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
@@ -685,9 +686,9 @@ private fun EmptyStudentsState(
 
             Text(
                 text = if (hasSearch) {
-                    "Try searching with another name or email."
+                    stringResource(R.string.admin_try_other_search)
                 } else {
-                    "There are no students to display right now."
+                    stringResource(R.string.admin_no_students_display)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = colorScheme.onSurfaceVariant

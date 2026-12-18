@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.quizmaster.R
+import android.util.Log
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,6 +47,12 @@ fun SettingsScreen(
     val colorScheme = MaterialTheme.colorScheme
 
     var showLogoutDialog by remember { mutableStateOf(false) }
+    LaunchedEffect(selectedLanguage) {
+        Log.d(
+            "SETTINGS_LANGUAGE_DEBUG",
+            "Language received by SettingsScreen = $selectedLanguage"
+        )
+    }
 
     val role = userRole.trim().lowercase()
 
@@ -92,10 +99,10 @@ fun SettingsScreen(
                             icon = {
                                 Icon(
                                     Icons.Default.Home,
-                                    contentDescription = "Home"
+                                    contentDescription = stringResource(R.string.home)
                                 )
                             },
-                            label = { Text("Home") },
+                            label = { Text(stringResource(R.string.home)) },
                             colors = settingsNavigationColors()
                         )
 
@@ -105,10 +112,10 @@ fun SettingsScreen(
                             icon = {
                                 Icon(
                                     Icons.Default.Notifications,
-                                    contentDescription = "Notifications"
+                                    contentDescription = stringResource(R.string.notifications)
                                 )
                             },
-                            label = { Text("Notifications") },
+                            label = { Text(stringResource(R.string.notifications)) },
                             colors = settingsNavigationColors()
                         )
 
@@ -118,10 +125,10 @@ fun SettingsScreen(
                             icon = {
                                 Icon(
                                     Icons.Default.Settings,
-                                    contentDescription = "Settings"
+                                    contentDescription = stringResource(R.string.settings)
                                 )
                             },
-                            label = { Text("Settings") },
+                            label = { Text(stringResource(R.string.settings)) },
                             colors = settingsNavigationColors()
                         )
 
@@ -131,10 +138,10 @@ fun SettingsScreen(
                             icon = {
                                 Icon(
                                     Icons.Default.AccountCircle,
-                                    contentDescription = "Account"
+                                    contentDescription = stringResource(R.string.account)
                                 )
                             },
-                            label = { Text("Account") },
+                            label = { Text(stringResource(R.string.account)) },
                             colors = settingsNavigationColors()
                         )
                     }
@@ -202,12 +209,12 @@ fun SettingsScreen(
                             icon = {
                                 Icon(
                                     Icons.Default.AccountCircle,
-                                    contentDescription = "Account"
+                                    contentDescription = stringResource(R.string.account)
                                 )
                             },
                             label = {
                                 Text(
-                                    text = "Account",
+                                    text = stringResource(R.string.account),
                                     modifier = Modifier.offset(y = 3.dp)
                                 )
                             },
@@ -278,12 +285,12 @@ fun SettingsScreen(
                             icon = {
                                 Icon(
                                     Icons.Default.AccountCircle,
-                                    contentDescription = "Account"
+                                    contentDescription = stringResource(R.string.account)
                                 )
                             },
                             label = {
                                 Text(
-                                    text = "Account",
+                                    text = stringResource(R.string.account),
                                     modifier = Modifier.offset(y = 3.dp)
                                 )
                             },
@@ -308,13 +315,13 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    "Personalize your experience",
+                    stringResource(R.string.personalize_experience),
                     style = MaterialTheme.typography.headlineSmall,
                     color = colorScheme.onBackground
                 )
 
                 Text(
-                    "Manage your app preferences and account settings.",
+                    stringResource(R.string.manage_app_preferences),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colorScheme.onSurfaceVariant
                 )
@@ -322,7 +329,7 @@ fun SettingsScreen(
 
             SettingsSectionTitle(
                 title = stringResource(R.string.appearance),
-                subtitle = "Customize how the app looks.",
+                subtitle = stringResource(R.string.customize_appearance),
                 icon = Icons.Default.DarkMode
             )
 
@@ -345,7 +352,7 @@ fun SettingsScreen(
                     )
 
                     Text(
-                        "Select your preferred appearance.",
+                        stringResource(R.string.select_preferred_appearance),
                         style = MaterialTheme.typography.bodySmall,
                         color = colorScheme.onSurfaceVariant
                     )
@@ -394,7 +401,7 @@ fun SettingsScreen(
 
             SettingsSectionTitle(
                 title = stringResource(R.string.language),
-                subtitle = "Choose your preferred app language.",
+                subtitle = stringResource(R.string.choose_preferred_language),
                 icon = Icons.Default.Language
             )
 
@@ -417,7 +424,7 @@ fun SettingsScreen(
                     )
 
                     Text(
-                        "Select the language you want to use.",
+                        stringResource(R.string.select_app_language),
                         style = MaterialTheme.typography.bodySmall,
                         color = colorScheme.onSurfaceVariant
                     )
@@ -442,7 +449,10 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(
-                                selected = selectedLanguage == languageValue,
+                                selected = selectedLanguage.trim().equals(
+                                    languageValue.trim(),
+                                    ignoreCase = true
+                                ),
                                 onClick = {
                                     onLanguageChange(languageValue)
                                 },
@@ -467,7 +477,7 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    "Account",
+                    stringResource(R.string.account),
                     style = MaterialTheme.typography.titleLarge,
                     color = colorScheme.onBackground
                 )
@@ -503,7 +513,7 @@ fun SettingsScreen(
                                 )
 
                                 Text(
-                                    "Sign out of your QuizMaster account.",
+                                    stringResource(R.string.sign_out_quizmaster),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colorScheme.onSurfaceVariant
                                 )
@@ -558,10 +568,10 @@ fun SettingsScreen(
                 )
             },
             title = {
-                Text("Confirm Logout")
+                Text(stringResource(R.string.confirm_logout))
             },
             text = {
-                Text("Are you sure you want to logout from your account?")
+                Text(stringResource(R.string.logout_confirmation))
             },
             confirmButton = {
                 TextButton(
@@ -573,7 +583,7 @@ fun SettingsScreen(
                         contentColor = colorScheme.error
                     )
                 ) {
-                    Text("Logout")
+                    Text(stringResource(R.string.logout))
                 }
             },
             dismissButton = {
@@ -582,7 +592,7 @@ fun SettingsScreen(
                         showLogoutDialog = false
                     }
                 ) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.cancel))
                 }
             },
             shape = RoundedCornerShape(20.dp),

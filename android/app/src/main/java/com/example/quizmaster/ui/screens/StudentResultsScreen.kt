@@ -21,20 +21,19 @@ import com.example.quizmaster.R
 import com.example.quizmaster.data.remote.StudentResultDto
 import androidx.compose.ui.res.stringResource
 import java.util.Locale
-
-private val ResultsGreen = Color(0xFF159B78)
-private val ResultsRed = Color(0xFFE05252)
-private val ResultsOrange = Color(0xFFD99A22)
-
-private enum class ResultsFilter {
-    ALL, PASSED, FAILED, PENDING
-}
+import com.example.quizmaster.ui.theme.ResultsGreen
+import com.example.quizmaster.ui.theme.ResultsRed
+import com.example.quizmaster.ui.theme.ResultsOrange
 
 private enum class AttemptStatus {
-    PASSED, FAILED, PENDING
+    PASSED, FAILED, PENDING,VIOLATION
 }
 
 private fun getAttemptStatus(result: StudentResultDto): AttemptStatus {
+    if (result.IsViolation) {
+        return AttemptStatus.VIOLATION
+    }
+
     if (
         result.Score == null ||
         result.GradingStatus.equals("Pending", ignoreCase = true)
@@ -66,6 +65,8 @@ fun StudentResultsScreen(
     loading: Boolean,
     onBackClick: () -> Unit,
     onRefresh: () -> Unit,
+    selectedFilter: String,
+    onFilterChange: (String) -> Unit,
     onHomeClick: () -> Unit = {},
     onCoursesClick: () -> Unit = {},
     onQuizzesClick: () -> Unit = {},
@@ -73,14 +74,11 @@ fun StudentResultsScreen(
     onSettingsClick: () -> Unit = {},
     onAccountClick: () -> Unit = {}
 ) {
-    var selectedFilter by remember {
-        mutableStateOf(ResultsFilter.ALL)
-    }
-
     val colorScheme = MaterialTheme.colorScheme
 
     val gradedResults = results.filter {
         getAttemptStatus(it) != AttemptStatus.PENDING &&
+                getAttemptStatus(it) != AttemptStatus.VIOLATION &&
                 it.TotalPoints > 0
     }
 
@@ -106,15 +104,20 @@ fun StudentResultsScreen(
 
     val filteredResults = results.filter { result ->
         when (selectedFilter) {
-            ResultsFilter.ALL -> true
-            ResultsFilter.PASSED ->
+            "ALL" -> true
+            "PASSED" ->
                 getAttemptStatus(result) == AttemptStatus.PASSED
 
-            ResultsFilter.FAILED ->
+            "FAILED" ->
                 getAttemptStatus(result) == AttemptStatus.FAILED
 
-            ResultsFilter.PENDING ->
+            "PENDING" ->
                 getAttemptStatus(result) == AttemptStatus.PENDING
+
+            "VIOLATION" ->
+                getAttemptStatus(result) == AttemptStatus.VIOLATION
+
+            else -> true
         }
     }
 
@@ -129,7 +132,7 @@ fun StudentResultsScreen(
                     selected = false,
                     onClick = onHomeClick,
                     icon = { Text("⌂", fontSize = 23.sp) },
-                    label = { Text("Home") },
+                    label = { Text(stringResource(R.string.home)) },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = colorScheme.primary,
                         selectedTextColor = colorScheme.primary,
@@ -143,7 +146,7 @@ fun StudentResultsScreen(
                     selected = false,
                     onClick = onCoursesClick,
                     icon = { Text("▤", fontSize = 21.sp) },
-                    label = { Text("Courses") },
+                    label = { Text(stringResource(R.string.courses)) },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = colorScheme.primary,
                         selectedTextColor = colorScheme.primary,
@@ -157,7 +160,7 @@ fun StudentResultsScreen(
                     selected = true,
                     onClick = onResultsClick,
                     icon = { Text("▥", fontSize = 21.sp) },
-                    label = { Text("Results") },
+                    label = { Text(stringResource(R.string.results)) },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = colorScheme.primary,
                         selectedTextColor = colorScheme.primary,
@@ -171,7 +174,7 @@ fun StudentResultsScreen(
                     selected = false,
                     onClick = onSettingsClick,
                     icon = { Text("⚙", fontSize = 21.sp) },
-                    label = { Text("Settings") },
+                    label = { Text(stringResource(R.string.settings)) },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = colorScheme.primary,
                         selectedTextColor = colorScheme.primary,
@@ -187,12 +190,12 @@ fun StudentResultsScreen(
                     icon = {
                         Icon(
                             Icons.Default.AccountCircle,
-                            contentDescription = "Account"
+                            contentDescription = stringResource(R.string.account)
                         )
                     },
                     label = {
                         Text(
-                            text = "Account",
+                            text = stringResource(R.string.account),
                             modifier = Modifier.offset(y = 3.dp)
                         )
                     },
@@ -224,7 +227,7 @@ fun StudentResultsScreen(
             ) {
                 TextButton(onClick = onBackClick) {
                     Text(
-                        text = "← Back",
+                        text = stringResource(R.string.student_back),
                         color = colorScheme.primary,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -237,7 +240,7 @@ fun StudentResultsScreen(
                     enabled = !loading
                 ) {
                     Text(
-                        text = "↻ Refresh",
+                        text = stringResource(R.string.refresh),
                         color = colorScheme.primary
                     )
                 }
@@ -255,7 +258,7 @@ fun StudentResultsScreen(
             Spacer(modifier = Modifier.height(5.dp))
 
             Text(
-                text = "Review your quiz history and track your achievements.",
+                text = stringResource(R.string.student_results_subtitle),
                 fontSize = 13.sp,
                 color = colorScheme.onSurfaceVariant,
                 lineHeight = 20.sp
@@ -304,7 +307,7 @@ fun StudentResultsScreen(
                             .padding(20.dp)
                     ) {
                         Text(
-                            text = "RESULTS OVERVIEW",
+                            text = stringResource(R.string.results_overview),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.onSurfaceVariant,
@@ -335,7 +338,7 @@ fun StudentResultsScreen(
                                 )
 
                                 Text(
-                                    text = "Average Score",
+                                    text = stringResource(R.string.average_score),
                                     fontSize = 13.sp,
                                     color = colorScheme.onSurfaceVariant
                                 )
@@ -368,17 +371,17 @@ fun StudentResultsScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             OverviewItem(
-                                label = "Total Attempts",
+                                label = stringResource(R.string.total_attempts),
                                 value = results.size.toString()
                             )
 
                             OverviewItem(
-                                label = "Graded",
+                                label = stringResource(R.string.graded),
                                 value = gradedResults.size.toString()
                             )
 
                             OverviewItem(
-                                label = "Pending",
+                                label = stringResource(R.string.pending_label),
                                 value = pendingCount.toString()
                             )
                         }
@@ -389,7 +392,7 @@ fun StudentResultsScreen(
 
                 // Status Cards
                 Text(
-                    text = "Your Achievements",
+                    text = stringResource(R.string.your_achievements),
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
                     color = colorScheme.onBackground
@@ -402,7 +405,7 @@ fun StudentResultsScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     StatusSummaryCard(
-                        title = "Passed",
+                        title = stringResource(R.string.passed),
                         value = passedCount.toString(),
                         symbol = "✓",
                         accent = ResultsGreen,
@@ -410,7 +413,7 @@ fun StudentResultsScreen(
                     )
 
                     StatusSummaryCard(
-                        title = "Failed",
+                        title = stringResource(R.string.failed),
                         value = failedCount.toString(),
                         symbol = "×",
                         accent = ResultsRed,
@@ -422,7 +425,7 @@ fun StudentResultsScreen(
 
                 // History Header
                 Text(
-                    text = "Quiz History",
+                    text = stringResource(R.string.quiz_history),
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
                     color = colorScheme.onBackground
@@ -438,27 +441,33 @@ fun StudentResultsScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     FilterChip(
-                        selected = selectedFilter == ResultsFilter.ALL,
-                        onClick = { selectedFilter = ResultsFilter.ALL },
-                        label = { Text("All (${results.size})") }
+                        selected = selectedFilter == "ALL",
+                        onClick = { onFilterChange("ALL") },
+                        label = { Text(stringResource(R.string.all_results_count, results.size)) }
                     )
 
                     FilterChip(
-                        selected = selectedFilter == ResultsFilter.PASSED,
-                        onClick = { selectedFilter = ResultsFilter.PASSED },
-                        label = { Text("Passed ($passedCount)") }
+                        selected = selectedFilter == "PASSED",
+                        onClick = { onFilterChange("PASSED") },
+                        label = { Text(stringResource(R.string.passed_results_count, passedCount)) }
                     )
 
                     FilterChip(
-                        selected = selectedFilter == ResultsFilter.FAILED,
-                        onClick = { selectedFilter = ResultsFilter.FAILED },
-                        label = { Text("Failed ($failedCount)") }
+                        selected = selectedFilter == "FAILED",
+                        onClick = { onFilterChange("FAILED") },
+                        label = { Text(stringResource(R.string.failed_results_count, failedCount)) }
                     )
 
                     FilterChip(
-                        selected = selectedFilter == ResultsFilter.PENDING,
-                        onClick = { selectedFilter = ResultsFilter.PENDING },
-                        label = { Text("Pending ($pendingCount)") }
+                        selected = selectedFilter == "PENDING",
+                        onClick = { onFilterChange("PENDING") },
+                        label = { Text(stringResource(R.string.pending_results_count, pendingCount)) }
+                    )
+
+                    FilterChip(
+                        selected = selectedFilter == "VIOLATION",
+                        onClick = { onFilterChange("VIOLATION") },
+                        label = { Text(stringResource(R.string.disqualified)) }
                     )
                 }
 
@@ -491,7 +500,7 @@ fun StudentResultsScreen(
                                 text = if (results.isEmpty()) {
                                     stringResource(R.string.no_results_available)
                                 } else {
-                                    "No ${selectedFilter.name.lowercase()} results"
+                                    stringResource(R.string.no_filtered_results)
                                 },
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface,
@@ -502,9 +511,9 @@ fun StudentResultsScreen(
 
                             Text(
                                 text = if (results.isEmpty()) {
-                                    "Your submitted quizzes will appear here."
+                                    stringResource(R.string.submitted_quizzes_empty)
                                 } else {
-                                    "Try selecting another filter."
+                                    stringResource(R.string.try_another_filter)
                                 },
                                 fontSize = 12.sp,
                                 color = colorScheme.onSurfaceVariant
@@ -618,17 +627,19 @@ private fun ResultHistoryCard(
         AttemptStatus.PASSED -> ResultsGreen
         AttemptStatus.FAILED -> ResultsRed
         AttemptStatus.PENDING -> ResultsOrange
+        AttemptStatus.VIOLATION -> ResultsRed
     }
-
     val statusText = when (status) {
-        AttemptStatus.PASSED -> "PASSED"
-        AttemptStatus.FAILED -> "FAILED"
-        AttemptStatus.PENDING -> "PENDING"
+        AttemptStatus.PASSED -> stringResource(R.string.passed_upper)
+        AttemptStatus.FAILED -> stringResource(R.string.failed_upper)
+        AttemptStatus.PENDING -> stringResource(R.string.pending_upper)
+        AttemptStatus.VIOLATION -> stringResource(R.string.disqualified)
     }
 
     val hasValidScore = result.Score != null &&
             result.TotalPoints > 0 &&
-            status != AttemptStatus.PENDING
+            status != AttemptStatus.PENDING &&
+            status != AttemptStatus.VIOLATION
 
     val percentage = if (hasValidScore) {
         (result.Score!! / result.TotalPoints * 100.0)
@@ -694,7 +705,7 @@ private fun ResultHistoryCard(
                     Spacer(modifier = Modifier.height(5.dp))
 
                     Text(
-                        text = "Attempt #${result.AttemptId}",
+                        text = stringResource(R.string.attempt_number, result.AttemptId),
                         fontSize = 11.sp,
                         color = colorScheme.onSurfaceVariant
                     )
@@ -730,7 +741,7 @@ private fun ResultHistoryCard(
             ) {
                 Column {
                     Text(
-                        text = "Submitted",
+                        text = stringResource(R.string.submitted),
                         fontSize = 11.sp,
                         color = colorScheme.onSurfaceVariant
                     )
@@ -738,7 +749,7 @@ private fun ResultHistoryCard(
                     Spacer(modifier = Modifier.height(4.dp))
 
                     Text(
-                        text = result.SubmittedAt ?: "Date unavailable",
+                        text = result.SubmittedAt ?: stringResource(R.string.date_unavailable),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         color = colorScheme.onSurface
@@ -749,7 +760,7 @@ private fun ResultHistoryCard(
                     horizontalAlignment = Alignment.End
                 ) {
                     Text(
-                        text = "Score",
+                        text = stringResource(R.string.score),
                         fontSize = 11.sp,
                         color = colorScheme.onSurfaceVariant
                     )
@@ -757,10 +768,15 @@ private fun ResultHistoryCard(
                     Spacer(modifier = Modifier.height(4.dp))
 
                     Text(
-                        text = if (hasValidScore) {
+                        text = when {
+                        status == AttemptStatus.VIOLATION ->
+                            stringResource(R.string.disqualified)
+
+                        hasValidScore ->
                             "${formatResultNumber(result.Score!!)} / ${formatResultNumber(result.TotalPoints)}"
-                        } else {
-                            "Awaiting grading"
+
+                        else ->
+                            stringResource(R.string.awaiting_grading)
                         },
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
@@ -777,7 +793,7 @@ private fun ResultHistoryCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Performance",
+                        text = stringResource(R.string.performance),
                         fontSize = 11.sp,
                         color = colorScheme.onSurfaceVariant
                     )
@@ -804,11 +820,20 @@ private fun ResultHistoryCard(
                     color = statusColor,
                     trackColor = colorScheme.surfaceVariant
                 )
+            } else if (status == AttemptStatus.VIOLATION) {
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Text(
+                    text = stringResource(R.string.cheating_violation_message),
+                    fontSize = 12.sp,
+                    color = ResultsRed,
+                    fontWeight = FontWeight.SemiBold
+                )
             } else {
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
-                    text = "Your result will be available after grading.",
+                    text = stringResource(R.string.result_after_grading),
                     fontSize = 11.sp,
                     color = ResultsOrange
                 )

@@ -17,61 +17,33 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import com.example.quizmaster.R
-import kotlinx.coroutines.delay
 
-data class QuizOption(
-    val id: Int,
-    val text: String
-)
-
-data class QuizQuestion(
-    val id: Int,
-    val questionText: String,
-    val options: List<QuizOption>,
-    val questionType: String = "MCQ"
-)
+import com.example.quizmaster.viewmodel.QuizAttemptUiState
 
 @Composable
 fun QuizTakingScreen(
     quizTitle: String,
-    questions: List<QuizQuestion>,
-    durationMinutes: Int,
-    isLoading: Boolean,
-    onSubmit: (Map<Int, Int>, Map<Int, String>) -> Unit,
+    state: QuizAttemptUiState,
+    onSelectOption: (Int, Int) -> Unit,
+    onTextAnswerChange: (Int, String) -> Unit,
+    onQuestionChange: (Int) -> Unit,
+    onSubmit: () -> Unit,
     onBackClick: () -> Unit
 ) {
-    var currentQuestion by remember {
-        mutableIntStateOf(0)
-    }
-
-    var answers by remember {
-        mutableStateOf<Map<Int, Int>>(emptyMap())
-    }
-
-    var textAnswers by remember {
-        mutableStateOf<Map<Int, String>>(emptyMap())
-    }
-
-    var remainingSeconds by remember(durationMinutes) {
-        mutableIntStateOf(durationMinutes.coerceAtLeast(1) * 60)
-    }
-
-    var isSubmitting by remember {
-        mutableStateOf(false)
-    }
-
-    var autoSubmitTriggered by remember {
-        mutableStateOf(false)
-    }
-
-    val latestAnswers by rememberUpdatedState(answers)
-    val latestTextAnswers by rememberUpdatedState(textAnswers)
-    val latestOnSubmit by rememberUpdatedState(onSubmit)
+    BackHandler(enabled = true) { }
+    val questions = state.questions
+    val currentQuestion = state.currentQuestionIndex
+    val answers = state.answers
+    val textAnswers = state.textAnswers
+    val remainingSeconds = state.remainingSeconds
+    val isLoading = state.isLoading
+    val isSubmitting = state.isSubmitting
 
     val colorScheme = MaterialTheme.colorScheme
 
@@ -79,47 +51,6 @@ fun QuizTakingScreen(
     val navy = colorScheme.onSurface
     val backgroundColor = colorScheme.background
     val mutedColor = colorScheme.onSurfaceVariant
-
-    LaunchedEffect(durationMinutes) {
-        while (remainingSeconds > 0 && !autoSubmitTriggered) {
-            delay(1000)
-            if (remainingSeconds > 0) {
-                remainingSeconds--
-            }
-        }
-
-        if (remainingSeconds == 0 && !autoSubmitTriggered) {
-            autoSubmitTriggered = true
-            isSubmitting = true
-            latestOnSubmit(
-                latestAnswers,
-                latestTextAnswers
-            )
-        }
-    }
-
-    LaunchedEffect(isLoading) {
-        if (!isLoading) {
-            isSubmitting = false
-        }
-    }
-
-    fun submitQuiz() {
-        if (isSubmitting || isLoading) return
-
-        val hasAnswers = answers.isNotEmpty() ||
-                textAnswers.values.any { it.isNotBlank() }
-
-        if (!hasAnswers) return
-
-        isSubmitting = true
-        autoSubmitTriggered = true
-
-        latestOnSubmit(
-            latestAnswers,
-            latestTextAnswers
-        )
-    }
 
     val minutes = remainingSeconds / 60
     val seconds = remainingSeconds % 60
@@ -140,22 +71,6 @@ fun QuizTakingScreen(
                 .padding(horizontal = 16.dp, vertical = 18.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(
-                onClick = onBackClick,
-                enabled = !isSubmitting && !isLoading,
-                shape = RoundedCornerShape(12.dp),
-                color = colorScheme.onPrimary.copy(alpha = 0.15f)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.ArrowBack,
-                    contentDescription = stringResource(R.string.back),
-                    tint = colorScheme.onPrimary,
-                    modifier = Modifier.padding(10.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(14.dp))
-
             Column(
                 modifier = Modifier.weight(1f)
             ) {
@@ -361,9 +276,7 @@ fun QuizTakingScreen(
                                 OutlinedTextField(
                                     value = textAnswers[question.id] ?: "",
                                     onValueChange = { newText ->
-                                        textAnswers = textAnswers + (
-                                                question.id to newText
-                                                )
+                                        onTextAnswerChange(question.id, newText)
                                     },
                                     enabled = !isSubmitting && !isLoading,
                                     modifier = Modifier
@@ -405,9 +318,7 @@ fun QuizTakingScreen(
                                             .clickable(
                                                 enabled = !isSubmitting && !isLoading
                                             ) {
-                                                answers = answers + (
-                                                        question.id to option.id
-                                                        )
+                                                onSelectOption(question.id, option.id)
                                             },
                                         shape = RoundedCornerShape(14.dp),
                                         colors = CardDefaults.cardColors(
@@ -438,9 +349,7 @@ fun QuizTakingScreen(
                                             RadioButton(
                                                 selected = selected,
                                                 onClick = {
-                                                    answers = answers + (
-                                                            question.id to option.id
-                                                            )
+                                                    onSelectOption(question.id, option.id)
                                                 },
                                                 enabled = !isSubmitting && !isLoading,
                                                 colors = RadioButtonDefaults.colors(
@@ -493,14 +402,14 @@ fun QuizTakingScreen(
                     OutlinedButton(
                         onClick = {
                             if (currentQuestion > 0) {
-                                currentQuestion--
+                                onQuestionChange(currentQuestion - 1)
                             }
                         },
                         modifier = Modifier
                             .weight(1f)
                             .height(52.dp),
                         enabled = currentQuestion > 0 &&
-                                !isSubmitting && !isLoading,
+                                !isSubmitting,
                         shape = RoundedCornerShape(14.dp),
                         border = BorderStroke(
                             1.dp,
@@ -520,12 +429,12 @@ fun QuizTakingScreen(
                     if (currentQuestion < questions.lastIndex) {
                         Button(
                             onClick = {
-                                currentQuestion++
+                                onQuestionChange(currentQuestion + 1)
                             },
                             modifier = Modifier
                                 .weight(1f)
                                 .height(52.dp),
-                            enabled = !isSubmitting && !isLoading,
+                            enabled = !isSubmitting,
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = primaryColor,
@@ -540,19 +449,15 @@ fun QuizTakingScreen(
                     } else {
                         Button(
                             onClick = {
-                                submitQuiz()
+                                onSubmit()
                             },
                             modifier = Modifier
                                 .weight(1f)
                                 .height(52.dp),
-                            enabled = !isSubmitting &&
-                                    !isLoading &&
-                                    (
-                                            answers.isNotEmpty() ||
-                                                    textAnswers.values.any {
-                                                        it.isNotBlank()
-                                                    }
-                                            ),
+                            enabled = !isSubmitting && (answers.isNotEmpty() ||
+                                    textAnswers.values.any {
+                                        it.isNotBlank()
+                                    }),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = colorScheme.tertiary,

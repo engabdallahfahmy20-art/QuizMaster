@@ -21,21 +21,10 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.quizmaster.R
-
-private val StudentCoursesNavBlue = Color(0xFF2563EB)
-private val StudentCoursesGreen = Color(0xFF159B78)
-
-data class StudentCourse(
-    val id: Int,
-    val name: String,
-    val instructorName: String
-)
-
-data class AvailableCourse(
-    val id: Int,
-    val name: String,
-    val instructorName: String
-)
+import com.example.quizmaster.model.StudentCourse
+import com.example.quizmaster.model.AvailableCourse
+import com.example.quizmaster.ui.theme.StudentCoursesNavBlue
+import com.example.quizmaster.ui.theme.StudentCoursesGreen
 
 @Composable
 fun StudentCoursesScreen(
@@ -43,6 +32,8 @@ fun StudentCoursesScreen(
     availableCourses: List<AvailableCourse> = emptyList(),
     isLoading: Boolean = false,
     message: String = "",
+    joinCode: String = "",
+    onJoinCodeChange: (String) -> Unit = {},
     onJoinCourse: (String) -> Unit = {},
     onCourseClick: (Int) -> Unit = {},
     onBackClick: () -> Unit = {},
@@ -53,8 +44,6 @@ fun StudentCoursesScreen(
     onSettingsClick: () -> Unit = {},
     onAccountClick: () -> Unit = {}
 ) {
-    var joinCode by remember { mutableStateOf("") }
-
     val colorScheme = MaterialTheme.colorScheme
 
     val notEnrolledCourses = availableCourses.filter { available ->
@@ -88,7 +77,7 @@ fun StudentCoursesScreen(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Default.ArrowBack,
-                                contentDescription = "Back",
+                                contentDescription = stringResource(R.string.back),
                                 tint = colorScheme.onPrimaryContainer
                             )
                         }
@@ -105,7 +94,7 @@ fun StudentCoursesScreen(
                             color = colorScheme.onSurface
                         )
                         Text(
-                            text = "Your learning space",
+                            text = stringResource(R.string.qm_your_learning_space),
                             fontSize = 11.sp,
                             color = colorScheme.onSurfaceVariant
                         )
@@ -123,7 +112,7 @@ fun StudentCoursesScreen(
                     selected = false,
                     onClick = onHomeClick,
                     icon = { Text("⌂", fontSize = 23.sp) },
-                    label = { Text("Home") },
+                    label = { Text(stringResource(R.string.home)) },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = colorScheme.primary,
                         selectedTextColor = colorScheme.primary,
@@ -137,7 +126,7 @@ fun StudentCoursesScreen(
                     selected = true,
                     onClick = onCoursesClick,
                     icon = { Text("▤", fontSize = 21.sp) },
-                    label = { Text("Courses") },
+                    label = { Text(stringResource(R.string.courses)) },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = colorScheme.primary,
                         selectedTextColor = colorScheme.primary,
@@ -151,7 +140,7 @@ fun StudentCoursesScreen(
                     selected = false,
                     onClick = onResultsClick,
                     icon = { Text("▥", fontSize = 21.sp) },
-                    label = { Text("Results") },
+                    label = { Text(stringResource(R.string.results)) },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = colorScheme.primary,
                         selectedTextColor = colorScheme.primary,
@@ -165,7 +154,7 @@ fun StudentCoursesScreen(
                     selected = false,
                     onClick = onSettingsClick,
                     icon = { Text("⚙", fontSize = 21.sp) },
-                    label = { Text("Settings") },
+                    label = { Text(stringResource(R.string.settings)) },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = colorScheme.primary,
                         selectedTextColor = colorScheme.primary,
@@ -181,12 +170,12 @@ fun StudentCoursesScreen(
                     icon = {
                         Icon(
                             Icons.Default.AccountCircle,
-                            contentDescription = "Account"
+                            contentDescription = stringResource(R.string.account)
                         )
                     },
                     label = {
                         Text(
-                            text = "Account",
+                            text = stringResource(R.string.account),
                             modifier = Modifier.offset(y = 3.dp)
                         )
                     },
@@ -247,7 +236,7 @@ fun StudentCoursesScreen(
                                 color = colorScheme.onBackground
                             )
                             Text(
-                                text = "Enter your code and start learning",
+                                text = stringResource(R.string.qm_enter_code_start_learning),
                                 fontSize = 12.sp,
                                 color = colorScheme.onSurfaceVariant
                             )
@@ -290,15 +279,13 @@ fun StudentCoursesScreen(
 
                             OutlinedTextField(
                                 value = joinCode,
-                                onValueChange = {
-                                    joinCode = it.uppercase()
-                                },
+                                onValueChange = onJoinCodeChange,
                                 modifier = Modifier.fillMaxWidth(),
                                 label = {
                                     Text(stringResource(R.string.course_join_code))
                                 },
                                 placeholder = {
-                                    Text("Enter course code")
+                                    Text(stringResource(R.string.enter_course_code))
                                 },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(
@@ -387,7 +374,7 @@ fun StudentCoursesScreen(
                             color = colorScheme.onBackground
                         )
                         Text(
-                            text = "Continue your learning journey",
+                            text = stringResource(R.string.qm_continue_learning_journey),
                             fontSize = 12.sp,
                             color = colorScheme.onSurfaceVariant
                         )
@@ -398,7 +385,7 @@ fun StudentCoursesScreen(
                         shape = RoundedCornerShape(10.dp)
                     ) {
                         Text(
-                            text = "${courses.size} Courses",
+                            text = stringResource(R.string.courses_count, courses.size),
                             modifier = Modifier.padding(
                                 horizontal = 11.dp,
                                 vertical = 7.dp
@@ -429,8 +416,8 @@ fun StudentCoursesScreen(
                 item {
                     EmptyCoursesCard(
                         icon = Icons.Default.MenuBook,
-                        title = "No courses yet",
-                        description = "Join a course using its code to see it here."
+                        title = stringResource(R.string.qm_no_courses_yet),
+                        description = stringResource(R.string.qm_join_course_to_see_here)
                     )
                 }
             } else {
@@ -505,7 +492,7 @@ fun StudentCoursesScreen(
                                 Spacer(Modifier.height(9.dp))
 
                                 Text(
-                                    text = "Enrolled",
+                                    text = stringResource(R.string.qm_enrolled),
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = StudentCoursesGreen
@@ -514,7 +501,7 @@ fun StudentCoursesScreen(
 
                             Icon(
                                 Icons.Default.ChevronRight,
-                                contentDescription = "Open course",
+                                contentDescription = stringResource(R.string.qm_open_course),
                                 tint = colorScheme.onSurfaceVariant
                             )
                         }
@@ -531,7 +518,7 @@ fun StudentCoursesScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Available Courses",
+                            text = stringResource(R.string.qm_available_courses),
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.onBackground
@@ -544,7 +531,7 @@ fun StudentCoursesScreen(
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Text(
-                                text = "${notEnrolledCourses.size} New",
+                                text = stringResource(R.string.qm_new_courses_count, notEnrolledCourses.size),
                                 modifier = Modifier.padding(
                                     horizontal = 9.dp,
                                     vertical = 5.dp
@@ -557,7 +544,7 @@ fun StudentCoursesScreen(
                     }
 
                     Text(
-                        text = "Explore more courses to join",
+                        text = stringResource(R.string.qm_explore_courses_to_join),
                         fontSize = 12.sp,
                         color = colorScheme.onSurfaceVariant
                     )
@@ -569,8 +556,8 @@ fun StudentCoursesScreen(
                 item {
                     EmptyCoursesCard(
                         icon = Icons.Default.Explore,
-                        title = "No available courses",
-                        description = "There are no new courses available right now."
+                        title = stringResource(R.string.qm_no_available_courses),
+                        description = stringResource(R.string.qm_no_new_courses_available)
                     )
                 }
             } else {
@@ -626,7 +613,7 @@ fun StudentCoursesScreen(
                                 Spacer(Modifier.height(6.dp))
 
                                 Text(
-                                    text = "Instructor: ${course.instructorName}",
+                                    text = stringResource(R.string.qm_instructor_name, course.instructorName),
                                     fontSize = 12.sp,
                                     color = colorScheme.onSurfaceVariant
                                 )
@@ -634,7 +621,7 @@ fun StudentCoursesScreen(
                                 Spacer(Modifier.height(8.dp))
 
                                 Text(
-                                    text = "Available to join",
+                                    text = stringResource(R.string.qm_available_to_join),
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = StudentCoursesGreen

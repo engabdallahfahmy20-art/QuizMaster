@@ -1,5 +1,7 @@
 
 package com.example.quizmaster.ui.screens
+import com.example.quizmaster.model.StudentCourse
+import com.example.quizmaster.model.AvailableCourse
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -19,15 +21,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.quizmaster.R
-
-private val StudentBlue = Color(0xFF2456B5)
-private val StudentGreen = Color(0xFF159B78)
-private val StudentPurple = Color(0xFF8056C7)
-private val StudentOrange = Color(0xFFD99A22)
+import com.example.quizmaster.ui.theme.StudentBlue
+import com.example.quizmaster.ui.theme.StudentHomeGreen
+import com.example.quizmaster.ui.theme.StudentPurple
+import com.example.quizmaster.ui.theme.StudentOrange
 
 @Composable
 fun StudentHomeScreen(
-    studentName: String = "Ahmed",
+    studentName: String = "",
     onCoursesClick: () -> Unit = {},
     onQuizzesClick: () -> Unit = {},
     onResultsClick: () -> Unit = {},
@@ -39,6 +40,9 @@ fun StudentHomeScreen(
     onAccountClick: () -> Unit = {}
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val displayStudentName = studentName.ifBlank {
+        stringResource(R.string.qm_role_student)
+    }
 
     Scaffold(
         containerColor = colorScheme.background,
@@ -88,12 +92,12 @@ fun StudentHomeScreen(
                     icon = {
                         Icon(
                             Icons.Default.AccountCircle,
-                            contentDescription = "Account"
+                            contentDescription = stringResource(R.string.account)
                         )
                     },
                     label = {
                         Text(
-                            text = "Account",
+                            text = stringResource(R.string.account),
                             modifier = Modifier.offset(y = 3.dp)
                         )
                     }
@@ -122,7 +126,7 @@ fun StudentHomeScreen(
                     Text(
                         text = stringResource(
                             R.string.hello_student,
-                            studentName
+                            displayStudentName
                         ),
                         fontSize = 23.sp,
                         fontWeight = FontWeight.Bold,
@@ -150,7 +154,7 @@ fun StudentHomeScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = studentName
+                            text = displayStudentName
                                 .trim()
                                 .takeIf { it.isNotEmpty() }
                                 ?.take(1)
@@ -182,7 +186,7 @@ fun StudentHomeScreen(
                         .padding(22.dp)
                 ) {
                     Text(
-                        text = "YOUR LEARNING JOURNEY",
+                        text = stringResource(R.string.student_learning_journey),
                         color = Color(0xFFDCE8FF),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -229,7 +233,7 @@ fun StudentHomeScreen(
 
             // Learning Statistics
             Text(
-                text = "Your Learning",
+                text = stringResource(R.string.student_your_learning),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = colorScheme.onBackground
@@ -253,7 +257,7 @@ fun StudentHomeScreen(
                     title = stringResource(R.string.quizzes_taken),
                     value = quizzesTakenCount.toString(),
                     symbol = "✓",
-                    accentColor = StudentGreen,
+                    accentColor = StudentHomeGreen,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -262,7 +266,7 @@ fun StudentHomeScreen(
 
             // Quick Actions
             Text(
-                text = "Quick Actions",
+                text = stringResource(R.string.quick_actions),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = colorScheme.onBackground
@@ -275,8 +279,8 @@ fun StudentHomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 QuickActionCard(
-                    title = "My Progress",
-                    description = "Track your performance",
+                    title = stringResource(R.string.my_progress),
+                    description = stringResource(R.string.track_performance),
                     symbol = "↗",
                     accentColor = StudentBlue,
                     modifier = Modifier.weight(1f),
@@ -285,7 +289,7 @@ fun StudentHomeScreen(
 
                 QuickActionCard(
                     title = stringResource(R.string.explore_quizzes),
-                    description = "Test your knowledge",
+                    description = stringResource(R.string.test_knowledge),
                     symbol = "?",
                     accentColor = StudentPurple,
                     modifier = Modifier.weight(1f),
@@ -301,16 +305,16 @@ fun StudentHomeScreen(
             ) {
                 QuickActionCard(
                     title = stringResource(R.string.results),
-                    description = "Review your results",
+                    description = stringResource(R.string.review_results),
                     symbol = "▥",
-                    accentColor = StudentGreen,
+                    accentColor = StudentHomeGreen,
                     modifier = Modifier.weight(1f),
                     onClick = onResultsClick
                 )
 
                 QuickActionCard(
                     title = stringResource(R.string.settings),
-                    description = "Manage your settings",
+                    description = stringResource(R.string.manage_settings),
                     symbol = "⚙",
                     accentColor = StudentOrange,
                     modifier = Modifier.weight(1f),
@@ -412,7 +416,7 @@ fun StudentHomeScreen(
                     modifier = Modifier.padding(18.dp)
                 ) {
                     Text(
-                        text = "✦  Daily Motivation",
+                        text = stringResource(R.string.daily_motivation),
                         color = colorScheme.primary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
@@ -421,7 +425,7 @@ fun StudentHomeScreen(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = "Success is the sum of small efforts repeated day in and day out.",
+                        text = stringResource(R.string.daily_motivation_quote),
                         color = colorScheme.onSurfaceVariant,
                         fontSize = 13.sp,
                         lineHeight = 20.sp

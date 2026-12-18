@@ -1,6 +1,10 @@
 
 package com.example.quizmaster.ui.screens
 
+import androidx.compose.ui.res.stringResource
+
+import com.example.quizmaster.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -30,9 +34,8 @@ import androidx.compose.ui.unit.sp
 import com.example.quizmaster.data.remote.AdminCourseDetailsDto
 import com.example.quizmaster.data.remote.AdminCourseDetailsResponse
 import com.example.quizmaster.data.remote.AdminCourseStudentDto
-
-private val DetailsGreen = Color(0xFF16845B)
-private val DetailsRed = Color(0xFFD94B4B)
+import com.example.quizmaster.ui.theme.DetailsGreen
+import com.example.quizmaster.ui.theme.DetailsRed
 
 @Composable
 fun AdminCourseDetailsScreen(
@@ -56,20 +59,20 @@ fun AdminCourseDetailsScreen(
                 IconButton(onClick = onBackClick) {
                     Icon(
                         Icons.Default.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = stringResource(R.string.admin_back),
                         tint = colorScheme.onPrimary
                     )
                 }
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        "Course Details",
+                        stringResource(R.string.admin_course_details),
                         color = colorScheme.onPrimary,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        "Course information and enrolled students",
+                        stringResource(R.string.admin_course_details_description),
                         color = colorScheme.onPrimary.copy(alpha = 0.75f),
                         fontSize = 11.sp
                     )
@@ -81,7 +84,7 @@ fun AdminCourseDetailsScreen(
                 ) {
                     Icon(
                         Icons.Default.Refresh,
-                        contentDescription = "Refresh",
+                        contentDescription = stringResource(R.string.admin_refresh),
                         tint = colorScheme.onPrimary
                     )
                 }
@@ -113,7 +116,7 @@ fun AdminCourseDetailsScreen(
             if (details == null && !isLoading) {
                 item {
                     EmptyDetailsCard(
-                        message = "Course details are not available.",
+                        message = stringResource(R.string.admin_course_details_unavailable),
                         onRefresh = onRefresh
                     )
                 }
@@ -142,13 +145,13 @@ fun AdminCourseDetailsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                "Enrolled Students",
+                                stringResource(R.string.admin_enrolled_students),
                                 fontSize = 19.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface
                             )
                             Text(
-                                "${response.studentsCount} students enrolled",
+                                stringResource(R.string.admin_students_enrolled_count, response.studentsCount),
                                 fontSize = 12.sp,
                                 color = colorScheme.onSurfaceVariant
                             )
@@ -174,7 +177,7 @@ fun AdminCourseDetailsScreen(
                 if (response.students.isEmpty()) {
                     item {
                         EmptyDetailsCard(
-                            message = "No students enrolled in this course yet.",
+                            message = stringResource(R.string.admin_no_enrolled_students),
                             onRefresh = onRefresh
                         )
                     }
@@ -206,7 +209,7 @@ private fun CourseSummaryCards(
     ) {
         SummaryCard(
             modifier = Modifier.weight(1f),
-            title = "Students",
+            title = stringResource(R.string.admin_students),
             value = studentsCount.toString(),
             icon = Icons.Default.People,
             color = MaterialTheme.colorScheme.primary
@@ -214,16 +217,16 @@ private fun CourseSummaryCards(
 
         SummaryCard(
             modifier = Modifier.weight(1f),
-            title = "Course ID",
-            value = "#${course.CourseId}",
+            title = stringResource(R.string.admin_course_id),
+            value = stringResource(R.string.admin_course_number, course.CourseId),
             icon = Icons.Default.Tag,
             color = Color(0xFF9575CD)
         )
 
         SummaryCard(
             modifier = Modifier.weight(1f),
-            title = "Status",
-            value = if (course.IsActive) "Active" else "Inactive",
+            title = stringResource(R.string.admin_status),
+            value = if (course.IsActive) stringResource(R.string.admin_active) else stringResource(R.string.admin_inactive),
             icon = Icons.Default.CheckCircle,
             color = if (course.IsActive) DetailsGreen else DetailsRed
         )
@@ -294,7 +297,7 @@ private fun CourseMainDetailsCard(
             verticalArrangement = Arrangement.spacedBy(15.dp)
         ) {
             Text(
-                "Course Information",
+                stringResource(R.string.admin_course_information),
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
                 color = colorScheme.onSurface
@@ -309,26 +312,26 @@ private fun CourseMainDetailsCard(
 
             InfoRow(
                 icon = Icons.Default.Tag,
-                label = "Course ID",
+                label = stringResource(R.string.admin_course_id),
                 value = course.CourseId.toString()
             )
 
             InfoRow(
                 icon = Icons.Default.Key,
-                label = "Join Code",
+                label = stringResource(R.string.admin_join_code),
                 value = course.JoinCode
             )
 
             InfoRow(
                 icon = Icons.Default.People,
-                label = "Enrolled Students",
+                label = stringResource(R.string.admin_enrolled_students),
                 value = studentsCount.toString()
             )
 
             HorizontalDivider(color = colorScheme.outlineVariant)
 
             Text(
-                "Instructor Information",
+                stringResource(R.string.admin_instructor_information),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = colorScheme.onSurface
@@ -336,19 +339,19 @@ private fun CourseMainDetailsCard(
 
             InfoRow(
                 icon = Icons.Default.Person,
-                label = "Instructor Name",
+                label = stringResource(R.string.admin_instructor_name),
                 value = course.InstructorName
             )
 
             InfoRow(
                 icon = Icons.Default.Email,
-                label = "Instructor Email",
+                label = stringResource(R.string.admin_instructor_email),
                 value = course.InstructorEmail
             )
 
             InfoRow(
                 icon = Icons.Default.Badge,
-                label = "Instructor ID",
+                label = stringResource(R.string.admin_instructor_id_label),
                 value = course.InstructorId.toString()
             )
 
@@ -358,7 +361,7 @@ private fun CourseMainDetailsCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Course Status",
+                    stringResource(R.string.admin_course_status),
                     fontWeight = FontWeight.Medium,
                     color = colorScheme.onSurface
                 )
@@ -369,7 +372,7 @@ private fun CourseMainDetailsCard(
             course.CreatedAt?.let {
                 InfoRow(
                     icon = Icons.Default.School,
-                    label = "Created At",
+                    label = stringResource(R.string.admin_created_at),
                     value = it
                 )
             }
@@ -469,13 +472,13 @@ private fun EnrolledStudentCard(
                 )
 
                 Text(
-                    "Student ID: ${student.StudentId}",
+                    stringResource(R.string.admin_student_id_value, student.StudentId),
                     fontSize = 11.sp,
                     color = colorScheme.primary
                 )
 
                 Text(
-                    "Enrolled: ${student.EnrolledAt ?: "Unknown"}",
+                    stringResource(R.string.admin_enrolled_date, student.EnrolledAt ?: stringResource(R.string.admin_unknown)),
                     fontSize = 11.sp,
                     color = colorScheme.onSurfaceVariant
                 )
@@ -499,7 +502,7 @@ private fun StatusChip(active: Boolean) {
         }
     ) {
         Text(
-            text = if (active) "Active" else "Inactive",
+            text = if (active) stringResource(R.string.admin_active) else stringResource(R.string.admin_inactive),
             modifier = Modifier.padding(
                 horizontal = 10.dp,
                 vertical = 6.dp
@@ -560,7 +563,7 @@ private fun EmptyDetailsCard(
                     contentDescription = null
                 )
                 Spacer(Modifier.width(6.dp))
-                Text("Refresh")
+                Text(stringResource(R.string.refresh))
             }
         }
     }

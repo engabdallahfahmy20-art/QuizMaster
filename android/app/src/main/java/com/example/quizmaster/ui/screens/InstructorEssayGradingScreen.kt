@@ -20,6 +20,8 @@ fun InstructorEssayGradingScreen(
     answers: List<EssayAnswerDetailDto>,
     isLoading: Boolean,
     isSaving: Boolean,
+    gradeDrafts: Map<Int, String>,
+    onGradeDraftChange: (Int, String) -> Unit,
     onGrade: (EssayAnswerDetailDto, Double) -> Unit,
     onRefresh: () -> Unit,
     onBackClick: () -> Unit
@@ -32,28 +34,35 @@ fun InstructorEssayGradingScreen(
             TopAppBar(
                 title = {
                     Text(
-                        stringResource(R.string.essay_answers_grading),
-                        color = colorScheme.onSurface
+                        text = stringResource(R.string.essay_answers_grading),
+                        color = colorScheme.onSurface,
+                        fontWeight = FontWeight.SemiBold
                     )
                 },
                 navigationIcon = {
                     TextButton(onClick = onBackClick) {
                         Text(
-                            stringResource(R.string.back),
+                            text = stringResource(R.string.back),
                             color = colorScheme.primary
                         )
                     }
                 },
                 actions = {
-                    TextButton(onClick = onRefresh) {
+                    TextButton(
+                        onClick = onRefresh,
+                        enabled = !isLoading && !isSaving
+                    ) {
                         Text(
-                            stringResource(R.string.refresh),
+                            text = stringResource(R.string.refresh),
                             color = colorScheme.primary
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = colorScheme.surface
+                    containerColor = colorScheme.surface,
+                    titleContentColor = colorScheme.onSurface,
+                    navigationIconContentColor = colorScheme.primary,
+                    actionIconContentColor = colorScheme.primary
                 )
             )
         }
@@ -65,6 +74,7 @@ fun InstructorEssayGradingScreen(
                 .padding(padding)
                 .padding(16.dp)
         ) {
+
             if (answers.isNotEmpty()) {
                 Text(
                     text = answers.first().StudentName,
@@ -73,8 +83,11 @@ fun InstructorEssayGradingScreen(
                     color = colorScheme.onBackground
                 )
 
+                Spacer(modifier = Modifier.height(4.dp))
+
                 Text(
                     text = answers.first().QuizTitle,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = colorScheme.onSurfaceVariant
                 )
 
@@ -99,7 +112,8 @@ fun InstructorEssayGradingScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            stringResource(R.string.no_essay_answers),
+                            text = stringResource(R.string.no_essay_answers),
+                            style = MaterialTheme.typography.bodyLarge,
                             color = colorScheme.onSurfaceVariant
                         )
                     }
@@ -114,15 +128,8 @@ fun InstructorEssayGradingScreen(
                             key = { it.QuestionId }
                         ) { answer ->
 
-                            var pointsText by remember(answer.QuestionId) {
-                                mutableStateOf(
-                                    if (answer.IsGraded) {
-                                        answer.PointsEarned.toString()
-                                    } else {
-                                        ""
-                                    }
-                                )
-                            }
+                            val pointsText = gradeDrafts[answer.QuestionId]
+                                ?: if (answer.IsGraded) answer.PointsEarned.toString() else ""
 
                             val points = pointsText
                                 .replace(',', '.')
@@ -136,8 +143,10 @@ fun InstructorEssayGradingScreen(
 
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
+                                shape = MaterialTheme.shapes.large,
                                 colors = CardDefaults.cardColors(
-                                    containerColor = colorScheme.surface
+                                    containerColor = colorScheme.surface,
+                                    contentColor = colorScheme.onSurface
                                 ),
                                 elevation = CardDefaults.cardElevation(
                                     defaultElevation = 2.dp
@@ -146,6 +155,7 @@ fun InstructorEssayGradingScreen(
                                 Column(
                                     modifier = Modifier.padding(16.dp)
                                 ) {
+
                                     Text(
                                         text = stringResource(R.string.question),
                                         fontWeight = FontWeight.Bold,
@@ -155,7 +165,7 @@ fun InstructorEssayGradingScreen(
                                     Spacer(modifier = Modifier.height(6.dp))
 
                                     Text(
-                                        answer.QuestionText,
+                                        text = answer.QuestionText,
                                         color = colorScheme.onSurface
                                     )
 
@@ -170,7 +180,7 @@ fun InstructorEssayGradingScreen(
                                     Spacer(modifier = Modifier.height(6.dp))
 
                                     Text(
-                                        answer.TextAnswer,
+                                        text = answer.TextAnswer,
                                         color = colorScheme.onSurfaceVariant
                                     )
 
@@ -212,7 +222,7 @@ fun InstructorEssayGradingScreen(
                                                                 normalized.substringAfter('.').length <= 2)
 
                                             if (validFormat) {
-                                                pointsText = normalized
+                                                onGradeDraftChange(answer.QuestionId, normalized)
                                             }
                                         },
                                         label = {
@@ -231,12 +241,16 @@ fun InstructorEssayGradingScreen(
                                             cursorColor = colorScheme.primary,
                                             focusedContainerColor = colorScheme.surface,
                                             unfocusedContainerColor = colorScheme.surface,
+                                            disabledContainerColor = colorScheme.surfaceVariant.copy(
+                                                alpha = 0.35f
+                                            ),
                                             disabledTextColor = colorScheme.onSurfaceVariant,
-                                            disabledBorderColor = colorScheme.outlineVariant
+                                            disabledBorderColor = colorScheme.outlineVariant,
+                                            disabledLabelColor = colorScheme.onSurfaceVariant
                                         )
                                     )
 
-                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Spacer(modifier = Modifier.height(12.dp))
 
                                     if (!answer.IsGraded) {
                                         Button(
@@ -247,6 +261,7 @@ fun InstructorEssayGradingScreen(
                                             },
                                             enabled = !isSaving && validGrade,
                                             modifier = Modifier.fillMaxWidth(),
+                                            shape = MaterialTheme.shapes.medium,
                                             colors = ButtonDefaults.buttonColors(
                                                 containerColor = colorScheme.primary,
                                                 contentColor = colorScheme.onPrimary,
@@ -255,11 +270,12 @@ fun InstructorEssayGradingScreen(
                                             )
                                         ) {
                                             Text(
-                                                if (isSaving) {
+                                                text = if (isSaving) {
                                                     stringResource(R.string.saving)
                                                 } else {
                                                     stringResource(R.string.submit_grade)
-                                                }
+                                                },
+                                                fontWeight = FontWeight.SemiBold
                                             )
                                         }
                                     }

@@ -16,8 +16,5 @@ data class QuizAttemptUiState(
     val remainingSeconds: Int = 0,
     val isSubmitting: Boolean = false,
     val selectedQuiz: CourseQuiz? = null,
-    val isStudentQuiz: Boolean = false,
-    val isSaving: Boolean = false,
-    val saveError: String? = null,
-    val isRestoring: Boolean = false
+    val isStudentQuiz: Boolean = false
 )

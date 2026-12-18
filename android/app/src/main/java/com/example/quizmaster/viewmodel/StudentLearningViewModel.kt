@@ -60,8 +60,18 @@ class StudentLearningViewModel(application: Application) : AndroidViewModel(appl
                 val response = withContext(Dispatchers.IO) { repository.getResults() }
                 if (requestGeneration == resultsRequestGeneration) {
                     if (response.isSuccessful) {
-                        _uiState.update { it.copy(results = response.body()?.results.orEmpty()) }
-                    } else {
+                        val fetchedResults = response.body()?.results.orEmpty()
+
+                        android.util.Log.d(
+                            "VIOLATION_DEBUG",
+                            fetchedResults.joinToString {
+                                "AttemptId=${it.AttemptId}, IsViolation=${it.IsViolation}, Reason=${it.ViolationReason}"
+                            }
+                        )
+
+                        _uiState.update {
+                            it.copy(results = fetchedResults)
+                        }                    } else {
                         _uiState.update { it.copy(errorMessage = "Failed to load results") }
                     }
                 }

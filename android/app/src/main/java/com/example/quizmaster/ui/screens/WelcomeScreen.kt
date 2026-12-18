@@ -20,44 +20,29 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.quizmaster.R
-
-private val Navy = Color(0xFF172554)
-private val Blue = Color(0xFF4169E1)
-private val Background = Color(0xFFF5F7FF)
-private val Muted = Color(0xFF64748B)
-
-private val WelcomeColorScheme = lightColorScheme(
-    primary = Blue,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFE5ECFF),
-    onPrimaryContainer = Navy,
-    secondary = Blue,
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE8EEFF),
-    onSecondaryContainer = Navy,
-    background = Background,
-    onBackground = Navy,
-    surface = Background,
-    onSurface = Navy,
-    surfaceVariant = Color(0xFFE8EEFF),
-    onSurfaceVariant = Muted,
-    outline = Color(0xFF94A3B8),
-    error = Color(0xFFB91C1C),
-    onError = Color.White
-)
+import com.example.quizmaster.ui.theme.Typography
+import com.example.quizmaster.ui.theme.WelcomeBlue
 
 @Composable
 fun WelcomeScreen(
     onGetStartedClick: () -> Unit
 ) {
+    // The welcome flow follows the same theme selection as the rest of the app.
+    val welcomeColorScheme = MaterialTheme.colorScheme.copy(
+        primary = WelcomeBlue,
+        onPrimary = Color.White,
+        secondary = WelcomeBlue,
+        onSecondary = Color.White
+    )
+
     MaterialTheme(
-        colorScheme = WelcomeColorScheme,
-        typography = Typography()
+        colorScheme = welcomeColorScheme,
+        typography = Typography
     ) {
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = Background,
-            contentColor = Navy
+            color = welcomeColorScheme.background,
+            contentColor = welcomeColorScheme.onBackground
         ) {
             Box(
                 modifier = Modifier.fillMaxSize()
@@ -68,7 +53,7 @@ fun WelcomeScreen(
                         .size(230.dp)
                         .offset(x = 145.dp, y = (-90).dp)
                         .background(
-                            Color(0xFFE5ECFF),
+                            welcomeColorScheme.primaryContainer,
                             CircleShape
                         )
                 )
@@ -78,7 +63,7 @@ fun WelcomeScreen(
                         .size(170.dp)
                         .offset(x = (-95).dp, y = 420.dp)
                         .background(
-                            Color(0xFFEAF0FF),
+                            welcomeColorScheme.secondaryContainer,
                             CircleShape
                         )
                 )
@@ -100,14 +85,14 @@ fun WelcomeScreen(
                             .shadow(
                                 elevation = 14.dp,
                                 shape = RoundedCornerShape(34.dp),
-                                ambientColor = Navy.copy(alpha = 0.18f),
-                                spotColor = Navy.copy(alpha = 0.18f)
+                                ambientColor = welcomeColorScheme.onBackground.copy(alpha = 0.18f),
+                                spotColor = welcomeColorScheme.onBackground.copy(alpha = 0.18f)
                             )
                             .background(
                                 brush = Brush.linearGradient(
                                     colors = listOf(
-                                        Color(0xFF3159A8),
-                                        Navy
+                                        Color(0xFF172554),
+                                        WelcomeBlue
                                     )
                                 ),
                                 shape = RoundedCornerShape(34.dp)
@@ -128,7 +113,7 @@ fun WelcomeScreen(
                         text = "QuizMaster",
                         fontSize = 35.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Navy,
+                        color = welcomeColorScheme.onBackground,
                         letterSpacing = (-0.8).sp
                     )
 
@@ -136,7 +121,7 @@ fun WelcomeScreen(
 
                     Surface(
                         shape = RoundedCornerShape(50.dp),
-                        color = Color(0xFFE8EEFF)
+                        color = welcomeColorScheme.surfaceVariant
                     ) {
                         Text(
                             text = stringResource(R.string.welcome_tagline),
@@ -146,7 +131,7 @@ fun WelcomeScreen(
                             ),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Blue
+                            color = welcomeColorScheme.primary
                         )
                     }
 
@@ -157,7 +142,7 @@ fun WelcomeScreen(
                         text = stringResource(R.string.welcome_heading),
                         fontSize = 26.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Navy,
+                        color = welcomeColorScheme.onBackground,
                         textAlign = TextAlign.Center,
                         lineHeight = 35.sp
                     )
@@ -167,7 +152,7 @@ fun WelcomeScreen(
                     Text(
                         text = stringResource(R.string.welcome_description),
                         fontSize = 15.sp,
-                        color = Muted,
+                        color = welcomeColorScheme.onSurfaceVariant,
                         lineHeight = 26.sp,
                         textAlign = TextAlign.Center
                     )
@@ -183,12 +168,12 @@ fun WelcomeScreen(
                             .shadow(
                                 elevation = 9.dp,
                                 shape = RoundedCornerShape(18.dp),
-                                ambientColor = Blue.copy(alpha = 0.2f),
-                                spotColor = Blue.copy(alpha = 0.2f)
+                                ambientColor = WelcomeBlue.copy(alpha = 0.2f),
+                                spotColor = WelcomeBlue.copy(alpha = 0.2f)
                             ),
                         shape = RoundedCornerShape(18.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Blue,
+                            containerColor = WelcomeBlue,
                             contentColor = Color.White
                         ),
                         elevation = ButtonDefaults.buttonElevation(
@@ -209,7 +194,7 @@ fun WelcomeScreen(
 
                     Text(
                         text = "QuizMaster © 2026",
-                        color = Color(0xFF94A3B8),
+                        color = welcomeColorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium
                     )

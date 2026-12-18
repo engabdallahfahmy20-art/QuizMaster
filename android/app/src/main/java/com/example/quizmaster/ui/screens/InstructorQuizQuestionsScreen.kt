@@ -22,13 +22,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.quizmaster.data.remote.InstructorQuestionRowDto
+import com.example.quizmaster.model.Question
+import com.example.quizmaster.R
+import androidx.compose.ui.res.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InstructorQuizQuestionsScreen(
     quizTitle: String,
-    questions: List<InstructorQuestionRowDto>,
+    questions: List<Question>,
     isLoading: Boolean,
     isLoadingQuestions: Boolean,
     message: String,
@@ -48,49 +50,37 @@ fun InstructorQuizQuestionsScreen(
         points: Double,
         options: List<Pair<String, Boolean>>
     ) -> Unit,
-    onReorderQuestions: (List<Int>) -> Unit
+    onReorderQuestions: (List<Int>) -> Unit,
+    editingQuestionId: Int?,
+    questionText: String,
+    points: String,
+    questionType: String,
+    options: List<Pair<String, Boolean>>,
+    orderedQuestionIds: List<Int>,
+    onBeginNewQuestion: () -> Unit,
+    onBeginEditQuestion: (List<Question>) -> Unit,
+    onQuestionTextChange: (String) -> Unit,
+    onPointsChange: (String) -> Unit,
+    onQuestionTypeChange: (String) -> Unit,
+    onOptionsChange: (List<Pair<String, Boolean>>) -> Unit,
+    onClearQuestionDraft: () -> Unit
 ) {
     var showForm by remember { mutableStateOf(false) }
-    var editingQuestionId by remember { mutableStateOf<Int?>(null) }
     var questionToDelete by remember { mutableStateOf<Int?>(null) }
-
-    var questionText by remember { mutableStateOf("") }
-    var points by remember { mutableStateOf("1") }
-    var questionType by remember { mutableStateOf("MCQ") }
-
-    var options by remember {
-        mutableStateOf(
-            listOf(
-                Pair("", false),
-                Pair("", false)
-            )
-        )
-    }
 
     val groupedQuestions = remember(questions) {
         questions.groupBy { it.QuestionId }.values.toList()
     }
 
-    var orderedIds by remember {
-        mutableStateOf(emptyList<Int>())
-    }
-
-    LaunchedEffect(groupedQuestions) {
-        orderedIds = groupedQuestions.map { it.first().QuestionId }
-    }
 
     val questionMap = remember(groupedQuestions) {
         groupedQuestions.associateBy { it.first().QuestionId }
     }
 
-    val displayedQuestions = orderedIds.mapNotNull { questionMap[it] }
+    val displayedQuestions = orderedQuestionIds.mapNotNull { questionMap[it] }
 
     fun resetForm() {
-        editingQuestionId = null
-        questionText = ""
-        points = "1"
-        questionType = "MCQ"
-        options = listOf(Pair("", false), Pair("", false))
+        onClearQuestionDraft()
     }
 
     val colorScheme = MaterialTheme.colorScheme
@@ -103,12 +93,12 @@ fun InstructorQuizQuestionsScreen(
                     Text(
                         text = if (showForm) {
                             if (editingQuestionId == null) {
-                                "Add Question"
+                                stringResource(R.string.add_question)
                             } else {
-                                "Edit Question"
+                                stringResource(R.string.edit_question)
                             }
                         } else {
-                            "Manage Questions"
+                            stringResource(R.string.manage_questions)
                         },
                         fontWeight = FontWeight.SemiBold,
                         color = colorScheme.onSurface
@@ -132,7 +122,7 @@ fun InstructorQuizQuestionsScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = stringResource(R.string.back)
                         )
                     }
                 }
@@ -142,7 +132,7 @@ fun InstructorQuizQuestionsScreen(
             if (!showForm) {
                 ExtendedFloatingActionButton(
                     onClick = {
-                        resetForm()
+                        onBeginNewQuestion()
                         showForm = true
                     },
                     containerColor = colorScheme.primary,
@@ -154,7 +144,7 @@ fun InstructorQuizQuestionsScreen(
                         )
                     },
                     text = {
-                        Text("Add Question")
+                        Text(stringResource(R.string.add_question))
                     }
                 )
             }
@@ -205,9 +195,9 @@ fun InstructorQuizQuestionsScreen(
 
                             Text(
                                 text = if (editingQuestionId == null) {
-                                    "Create a new question"
+                                    stringResource(R.string.create_new_question)
                                 } else {
-                                    "Update your question details"
+                                    stringResource(R.string.update_question_details)
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colorScheme.onPrimaryContainer
@@ -218,27 +208,13 @@ fun InstructorQuizQuestionsScreen(
 
                 QuestionFormSection(
                     questionText = questionText,
-                    onQuestionTextChange = { questionText = it },
+                    onQuestionTextChange = onQuestionTextChange,
                     points = points,
-                    onPointsChange = { points = it },
+                    onPointsChange = onPointsChange,
                     questionType = questionType,
-                    onQuestionTypeChange = { newType ->
-                        questionType = newType
-
-                        if (newType == "TrueFalse") {
-                            options = listOf(
-                                Pair("True", true),
-                                Pair("False", false)
-                            )
-                        } else if (newType == "MCQ" && options.size < 2) {
-                            options = listOf(
-                                Pair("", false),
-                                Pair("", false)
-                            )
-                        }
-                    },
+                    onQuestionTypeChange = onQuestionTypeChange,
                     options = options,
-                    onOptionsChange = { options = it },
+                    onOptionsChange = onOptionsChange,
                     isLoading = isLoading,
                     message = message,
                     isEditing = editingQuestionId != null,
@@ -309,7 +285,7 @@ fun InstructorQuizQuestionsScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.cancel))
                 }
 
                 Spacer(modifier = Modifier.height(20.dp))
@@ -366,7 +342,7 @@ fun InstructorQuizQuestionsScreen(
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Text(
-                                        text = "Quiz Questions",
+                                        text = stringResource(R.string.quiz_questions),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = colorScheme.onPrimaryContainer
@@ -390,7 +366,7 @@ fun InstructorQuizQuestionsScreen(
                             )
 
                             Text(
-                                text = "Total questions",
+                                text = stringResource(R.string.total_questions),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colorScheme.onPrimaryContainer
                             )
@@ -407,14 +383,14 @@ fun InstructorQuizQuestionsScreen(
                     ) {
                         Column {
                             Text(
-                                text = "Questions",
+                                text = stringResource(R.string.questions),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onBackground
                             )
 
                             Text(
-                                text = "Manage and organize your questions",
+                                text = stringResource(R.string.manage_organize_questions),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colorScheme.onSurfaceVariant
                             )
@@ -433,7 +409,7 @@ fun InstructorQuizQuestionsScreen(
                             } else {
                                 Icon(
                                     imageVector = Icons.Default.Refresh,
-                                    contentDescription = "Refresh",
+                                    contentDescription = stringResource(R.string.refresh),
                                     tint = colorScheme.onSurface
                                 )
                             }
@@ -485,7 +461,7 @@ fun InstructorQuizQuestionsScreen(
                                 Spacer(modifier = Modifier.height(16.dp))
 
                                 Text(
-                                    text = "No questions yet",
+                                    text = stringResource(R.string.no_questions_yet),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = colorScheme.onSurface
@@ -494,7 +470,7 @@ fun InstructorQuizQuestionsScreen(
                                 Spacer(modifier = Modifier.height(8.dp))
 
                                 Text(
-                                    text = "Start building your quiz by adding your first question.",
+                                    text = stringResource(R.string.start_building_quiz),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = colorScheme.onSurfaceVariant
                                 )
@@ -503,7 +479,7 @@ fun InstructorQuizQuestionsScreen(
 
                                 Button(
                                     onClick = {
-                                        resetForm()
+                                        onBeginNewQuestion()
                                         showForm = true
                                     },
                                     shape = RoundedCornerShape(12.dp)
@@ -515,7 +491,7 @@ fun InstructorQuizQuestionsScreen(
 
                                     Spacer(modifier = Modifier.width(8.dp))
 
-                                    Text("Add First Question")
+                                    Text(stringResource(R.string.add_first_question))
                                 }
                             }
                         }
@@ -574,14 +550,14 @@ fun InstructorQuizQuestionsScreen(
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Text(
-                                            text = "Question ${index + 1}",
+                                            text = stringResource(R.string.question_number, index + 1),
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold,
                                             color = colorScheme.onSurface
                                         )
 
                                         Text(
-                                            text = "${question.Points} points",
+                                            text = stringResource(R.string.question_points_format, question.Points),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = colorScheme.onSurfaceVariant
                                         )
@@ -589,50 +565,13 @@ fun InstructorQuizQuestionsScreen(
 
                                     IconButton(
                                         onClick = {
-                                            editingQuestionId = question.QuestionId
-                                            questionText = question.QuestionText
-                                            points = question.Points.toString()
-                                            questionType = question.QuestionType
-
-                                            val savedOptions = questionRows
-                                                .filter { it.OptionId != null }
-                                                .map {
-                                                    Pair(
-                                                        it.OptionText ?: "",
-                                                        it.IsCorrect == true
-                                                    )
-                                                }
-
-                                            options = when (questionType) {
-                                                "TrueFalse" -> {
-                                                    val trueOption = savedOptions
-                                                        .firstOrNull { it.first == "True" }
-
-                                                    val falseOption = savedOptions
-                                                        .firstOrNull { it.first == "False" }
-
-                                                    listOf(
-                                                        Pair("True", trueOption?.second == true),
-                                                        Pair("False", falseOption?.second == true)
-                                                    )
-                                                }
-
-                                                "Essay" -> emptyList()
-
-                                                else -> savedOptions.ifEmpty {
-                                                    listOf(
-                                                        Pair("", false),
-                                                        Pair("", false)
-                                                    )
-                                                }
-                                            }
-
+                                            onBeginEditQuestion(questionRows)
                                             showForm = true
                                         }
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Edit,
-                                            contentDescription = "Edit question",
+                                            contentDescription = stringResource(R.string.edit_question),
                                             tint = colorScheme.primary
                                         )
                                     }
@@ -644,7 +583,7 @@ fun InstructorQuizQuestionsScreen(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Delete,
-                                            contentDescription = "Delete question",
+                                            contentDescription = stringResource(R.string.delete_question),
                                             tint = colorScheme.error
                                         )
                                     }
@@ -671,7 +610,12 @@ fun InstructorQuizQuestionsScreen(
                                         color = colorScheme.secondaryContainer
                                     ) {
                                         Text(
-                                            text = question.QuestionType,
+                                            text = when (question.QuestionType) {
+                                                "TrueFalse" -> stringResource(R.string.true_false)
+                                                "MCQ" -> stringResource(R.string.multiple_choice)
+                                                "Essay" -> stringResource(R.string.essay)
+                                                else -> question.QuestionType
+                                            },
                                             modifier = Modifier.padding(
                                                 horizontal = 10.dp,
                                                 vertical = 6.dp
@@ -687,7 +631,7 @@ fun InstructorQuizQuestionsScreen(
                                         color = colorScheme.surfaceVariant
                                     ) {
                                         Text(
-                                            text = "${question.Points} pts",
+                                            text = stringResource(R.string.question_points_short_format, question.Points),
                                             modifier = Modifier.padding(
                                                 horizontal = 10.dp,
                                                 vertical = 6.dp
@@ -704,7 +648,7 @@ fun InstructorQuizQuestionsScreen(
                                     Spacer(modifier = Modifier.height(16.dp))
 
                                     Text(
-                                        text = "Answer Options",
+                                        text = stringResource(R.string.answer_options),
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold,
                                         color = colorScheme.onSurface
@@ -758,7 +702,7 @@ fun InstructorQuizQuestionsScreen(
 
                                                     if (isCorrect) {
                                                         Text(
-                                                            text = "Correct",
+                                                            text = stringResource(R.string.correct),
                                                             style = MaterialTheme.typography.labelSmall,
                                                             fontWeight = FontWeight.Bold,
                                                             color = colorScheme.onPrimaryContainer
@@ -784,13 +728,12 @@ fun InstructorQuizQuestionsScreen(
                                     TextButton(
                                         enabled = index > 0 && !isLoading,
                                         onClick = {
-                                            val newIds = orderedIds.toMutableList()
+                                            val newIds = orderedQuestionIds.toMutableList()
                                             val current = newIds[index]
 
                                             newIds[index] = newIds[index - 1]
                                             newIds[index - 1] = current
 
-                                            orderedIds = newIds
                                             onReorderQuestions(newIds)
                                         }
                                     ) {
@@ -798,19 +741,18 @@ fun InstructorQuizQuestionsScreen(
                                             imageVector = Icons.Default.KeyboardArrowUp,
                                             contentDescription = null
                                         )
-                                        Text("Move Up")
+                                        Text(stringResource(R.string.move_up))
                                     }
 
                                     TextButton(
                                         enabled = index < displayedQuestions.lastIndex && !isLoading,
                                         onClick = {
-                                            val newIds = orderedIds.toMutableList()
+                                            val newIds = orderedQuestionIds.toMutableList()
                                             val current = newIds[index]
 
                                             newIds[index] = newIds[index + 1]
                                             newIds[index + 1] = current
 
-                                            orderedIds = newIds
                                             onReorderQuestions(newIds)
                                         }
                                     ) {
@@ -818,7 +760,7 @@ fun InstructorQuizQuestionsScreen(
                                             imageVector = Icons.Default.KeyboardArrowDown,
                                             contentDescription = null
                                         )
-                                        Text("Move Down")
+                                        Text(stringResource(R.string.move_down))
                                     }
                                 }
                             }
@@ -869,10 +811,10 @@ fun InstructorQuizQuestionsScreen(
                 )
             },
             title = {
-                Text("Delete Question?")
+                Text(stringResource(R.string.delete_question_confirmation_title))
             },
             text = {
-                Text("Are you sure you want to delete this question? This action cannot be undone.")
+                Text(stringResource(R.string.delete_question_confirmation_message))
             },
             confirmButton = {
                 Button(
@@ -884,7 +826,7 @@ fun InstructorQuizQuestionsScreen(
                         containerColor = colorScheme.error
                     )
                 ) {
-                    Text("Delete")
+                    Text(stringResource(R.string.delete))
                 }
             },
             dismissButton = {
@@ -893,7 +835,7 @@ fun InstructorQuizQuestionsScreen(
                         questionToDelete = null
                     }
                 ) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.cancel))
                 }
             },
             containerColor = colorScheme.surface,
@@ -927,7 +869,7 @@ private fun QuestionFormSection(
         // Question Text
         Column {
             Text(
-                text = "Question Details",
+                text = stringResource(R.string.question_details),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = colorScheme.onBackground
@@ -938,8 +880,8 @@ private fun QuestionFormSection(
             OutlinedTextField(
                 value = questionText,
                 onValueChange = onQuestionTextChange,
-                label = { Text("Question text") },
-                placeholder = { Text("Write your question here...") },
+                label = { Text(stringResource(R.string.question_text)) },
+                placeholder = { Text(stringResource(R.string.write_question_hint)) },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 3,
                 shape = RoundedCornerShape(14.dp),
@@ -964,7 +906,7 @@ private fun QuestionFormSection(
                 modifier = Modifier.padding(16.dp)
             ) {
                 Text(
-                    text = "Question Type",
+                    text = stringResource(R.string.question_type),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = colorScheme.onSurface
@@ -973,9 +915,9 @@ private fun QuestionFormSection(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 listOf(
-                    "MCQ" to "Multiple Choice",
-                    "TrueFalse" to "True / False",
-                    "Essay" to "Essay"
+                    "MCQ" to stringResource(R.string.multiple_choice),
+                    "TrueFalse" to stringResource(R.string.true_false),
+                    "Essay" to stringResource(R.string.essay)
                 ).forEach { (type, label) ->
 
                     Row(
@@ -1008,7 +950,7 @@ private fun QuestionFormSection(
         // Points
         Column {
             Text(
-                text = "Question Points",
+                text = stringResource(R.string.question_points),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = colorScheme.onBackground
@@ -1019,8 +961,8 @@ private fun QuestionFormSection(
             OutlinedTextField(
                 value = points,
                 onValueChange = onPointsChange,
-                label = { Text("Points") },
-                placeholder = { Text("Example: 5") },
+                label = { Text(stringResource(R.string.points)) },
+                placeholder = { Text(stringResource(R.string.example_points)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
@@ -1046,14 +988,14 @@ private fun QuestionFormSection(
                     modifier = Modifier.padding(16.dp)
                 ) {
                     Text(
-                        text = "Answer Options",
+                        text = stringResource(R.string.answer_options),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.onSurface
                     )
 
                     Text(
-                        text = "Select the correct answer.",
+                        text = stringResource(R.string.select_correct_answer),
                         style = MaterialTheme.typography.bodySmall,
                         color = colorScheme.onSurfaceVariant
                     )
@@ -1072,7 +1014,7 @@ private fun QuestionFormSection(
                                 )
                             },
                             label = {
-                                Text("Option ${index + 1}")
+                                Text(stringResource(R.string.option_number, index + 1))
                             },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
@@ -1105,7 +1047,7 @@ private fun QuestionFormSection(
                             )
 
                             Text(
-                                text = "Correct answer",
+                                text = stringResource(R.string.correct_answer),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = if (option.second) {
                                     colorScheme.primary
@@ -1132,7 +1074,7 @@ private fun QuestionFormSection(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Delete,
-                                        contentDescription = "Remove option",
+                                        contentDescription = stringResource(R.string.remove_option),
                                         tint = colorScheme.error
                                     )
                                 }
@@ -1156,7 +1098,7 @@ private fun QuestionFormSection(
 
                         Spacer(modifier = Modifier.width(8.dp))
 
-                        Text("Add Option")
+                        Text(stringResource(R.string.add_option))
                     }
                 }
             }
@@ -1175,14 +1117,14 @@ private fun QuestionFormSection(
                     modifier = Modifier.padding(16.dp)
                 ) {
                     Text(
-                        text = "Correct Answer",
+                        text = stringResource(R.string.correct_answer_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.onSurface
                     )
 
                     Text(
-                        text = "Choose whether the statement is true or false.",
+                        text = stringResource(R.string.choose_true_false),
                         style = MaterialTheme.typography.bodySmall,
                         color = colorScheme.onSurfaceVariant
                     )
@@ -1230,7 +1172,7 @@ private fun QuestionFormSection(
                 )
             ) {
                 Text(
-                    text = "Essay questions require manual grading after students submit their answers.",
+                    text = stringResource(R.string.essay_manual_grading),
                     modifier = Modifier.padding(16.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colorScheme.onSecondaryContainer
@@ -1269,9 +1211,9 @@ private fun QuestionFormSection(
             } else {
                 Text(
                     text = if (isEditing) {
-                        "Update Question"
+                        stringResource(R.string.update_question)
                     } else {
-                        "Save Question"
+                        stringResource(R.string.save_question)
                     },
                     fontWeight = FontWeight.Bold
                 )
