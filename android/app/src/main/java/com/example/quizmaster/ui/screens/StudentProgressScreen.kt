@@ -1,6 +1,10 @@
 
 package com.example.quizmaster.ui.screens
 
+import com.example.quizmaster.R
+
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -21,11 +25,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.quizmaster.data.remote.StudentResultDto
 import java.util.Locale
-
-private val ProgressBlue = Color(0xFF356AE6)
-private val ProgressPurple = Color(0xFF8056C7)
-private val ProgressGreen = Color(0xFF159B78)
-private val ProgressOrange = Color(0xFFD99A22)
+import com.example.quizmaster.ui.theme.ProgressBlue
+import com.example.quizmaster.ui.theme.ProgressPurple
+import com.example.quizmaster.ui.theme.ProgressGreen
+import com.example.quizmaster.ui.theme.ProgressOrange
+import com.example.quizmaster.ui.theme.ResultsRed
 
 @Composable
 fun StudentProgressScreen(
@@ -61,14 +65,30 @@ fun StudentProgressScreen(
                 it.GradingStatus.equals("Pending", ignoreCase = true)
     }
 
-    val trendResults = gradedResults
+    val violationCount = results.count {
+        it.IsViolation
+    }
+
+    val trendResults = results
+            .filter { result ->
+        result.IsViolation ||
+                (
+                        result.Score != null &&
+                                result.TotalPoints > 0 &&
+                                !result.GradingStatus.equals("Pending", ignoreCase = true)
+                        )
+    }
         .take(7)
         .reversed()
 
-    val trendScores = trendResults.map {
-        ((it.Score!! / it.TotalPoints) * 100.0)
-            .coerceIn(0.0, 100.0)
-            .toFloat()
+    val trendScores = trendResults.map { result ->
+        if (result.IsViolation) {
+            0f
+        } else {
+            ((result.Score!! / result.TotalPoints) * 100.0)
+                .coerceIn(0.0, 100.0)
+                .toFloat()
+        }
     }
 
     val averageText = if (gradedResults.isEmpty()) {
@@ -92,7 +112,7 @@ fun StudentProgressScreen(
         ) {
             TextButton(onClick = onBackClick) {
                 Text(
-                    text = "← Back",
+                    text = stringResource(R.string.student_back),
                     color = colorScheme.primary,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -105,7 +125,7 @@ fun StudentProgressScreen(
                 enabled = !loading
             ) {
                 Text(
-                    text = "↻ Refresh",
+                    text = stringResource(R.string.refresh),
                     color = colorScheme.primary
                 )
             }
@@ -114,7 +134,7 @@ fun StudentProgressScreen(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "My Progress",
+            text = stringResource(R.string.my_progress),
             fontSize = 27.sp,
             fontWeight = FontWeight.Bold,
             color = colorScheme.onBackground
@@ -123,7 +143,7 @@ fun StudentProgressScreen(
         Spacer(modifier = Modifier.height(5.dp))
 
         Text(
-            text = "Track your learning performance and achievements.",
+            text = stringResource(R.string.student_progress_subtitle),
             fontSize = 13.sp,
             color = colorScheme.onSurfaceVariant,
             lineHeight = 20.sp
@@ -163,7 +183,7 @@ fun StudentProgressScreen(
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
-                        text = "OVERALL PERFORMANCE",
+                        text = stringResource(R.string.overall_performance),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.onSurfaceVariant,
@@ -183,9 +203,9 @@ fun StudentProgressScreen(
 
                     Text(
                         text = if (gradedResults.isEmpty()) {
-                            "No graded attempts yet"
+                            stringResource(R.string.no_graded_attempts)
                         } else {
-                            "Average score across graded attempts"
+                            stringResource(R.string.average_score_graded)
                         },
                         fontSize = 12.sp,
                         color = colorScheme.onSurfaceVariant,
@@ -205,7 +225,7 @@ fun StudentProgressScreen(
         Spacer(modifier = Modifier.height(20.dp))
 
         Text(
-            text = "Performance Overview",
+            text = stringResource(R.string.performance_overview),
             fontSize = 19.sp,
             fontWeight = FontWeight.Bold,
             color = colorScheme.onBackground
@@ -219,7 +239,7 @@ fun StudentProgressScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             ProgressMetricCard(
-                title = "Total Attempts",
+                title = stringResource(R.string.total_attempts),
                 value = results.size.toString(),
                 symbol = "▤",
                 accentColor = ProgressBlue,
@@ -227,7 +247,7 @@ fun StudentProgressScreen(
             )
 
             ProgressMetricCard(
-                title = "Passed Quizzes",
+                title = stringResource(R.string.passed_quizzes),
                 value = passedQuizzes.toString(),
                 symbol = "✓",
                 accentColor = ProgressGreen,
@@ -242,7 +262,7 @@ fun StudentProgressScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             ProgressMetricCard(
-                title = "Graded Attempts",
+                title = stringResource(R.string.graded_attempts),
                 value = gradedResults.size.toString(),
                 symbol = "★",
                 accentColor = ProgressPurple,
@@ -250,7 +270,7 @@ fun StudentProgressScreen(
             )
 
             ProgressMetricCard(
-                title = "Pending Review",
+                title = stringResource(R.string.pending_review),
                 value = pendingCount.toString(),
                 symbol = "◷",
                 accentColor = ProgressOrange,
@@ -258,11 +278,27 @@ fun StudentProgressScreen(
             )
         }
 
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            ProgressMetricCard(
+                title = stringResource(R.string.cheating_violations),
+                value = violationCount.toString(),
+                symbol = "!",
+                accentColor = ResultsRed,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+
         Spacer(modifier = Modifier.height(25.dp))
 
         // Performance Trend
         Text(
-            text = "Performance Trend",
+            text = stringResource(R.string.performance_trend),
             fontSize = 19.sp,
             fontWeight = FontWeight.Bold,
             color = colorScheme.onBackground
@@ -286,7 +322,7 @@ fun StudentProgressScreen(
                     .padding(18.dp)
             ) {
                 Text(
-                    text = "Your latest graded quiz scores",
+                    text = stringResource(R.string.latest_graded_scores),
                     fontSize = 13.sp,
                     color = colorScheme.onSurfaceVariant
                 )
@@ -301,7 +337,7 @@ fun StudentProgressScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Your performance chart will appear after your first graded quiz.",
+                            text = stringResource(R.string.performance_chart_empty),
                             color = colorScheme.onSurfaceVariant,
                             fontSize = 13.sp,
                             lineHeight = 20.sp
@@ -322,13 +358,13 @@ fun StudentProgressScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Older attempts",
+                            text = stringResource(R.string.older_attempts),
                             fontSize = 11.sp,
                             color = colorScheme.onSurfaceVariant
                         )
 
                         Text(
-                            text = "Latest attempts",
+                            text = stringResource(R.string.latest_attempts),
                             fontSize = 11.sp,
                             color = colorScheme.onSurfaceVariant
                         )
@@ -342,19 +378,19 @@ fun StudentProgressScreen(
         // Motivation
         val motivation = when {
             gradedResults.isEmpty() ->
-                "Complete a quiz and get it graded to start tracking your performance."
+                stringResource(R.string.complete_quiz_track_progress)
 
             averageScore >= 85 ->
-                "Excellent work! You are doing great. Keep maintaining this performance!"
+                stringResource(R.string.feedback_excellent)
 
             averageScore >= 70 ->
-                "Great progress! Keep practicing and you can reach an even higher score."
+                stringResource(R.string.feedback_great)
 
             averageScore >= 50 ->
-                "Good effort! Consistent practice will help you improve your results."
+                stringResource(R.string.feedback_good)
 
             else ->
-                "Every attempt is a learning opportunity. Review your answers and keep going!"
+                stringResource(R.string.feedback_encouragement)
         }
 
         Card(
@@ -371,7 +407,7 @@ fun StudentProgressScreen(
                 modifier = Modifier.padding(18.dp)
             ) {
                 Text(
-                    text = "✦  Keep Going!",
+                    text = stringResource(R.string.keep_going),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = colorScheme.primary

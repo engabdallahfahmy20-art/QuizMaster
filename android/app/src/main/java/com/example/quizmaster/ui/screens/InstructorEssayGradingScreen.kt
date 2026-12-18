@@ -20,6 +20,8 @@ fun InstructorEssayGradingScreen(
     answers: List<EssayAnswerDetailDto>,
     isLoading: Boolean,
     isSaving: Boolean,
+    gradeDrafts: Map<Int, String>,
+    onGradeDraftChange: (Int, String) -> Unit,
     onGrade: (EssayAnswerDetailDto, Double) -> Unit,
     onRefresh: () -> Unit,
     onBackClick: () -> Unit
@@ -126,15 +128,8 @@ fun InstructorEssayGradingScreen(
                             key = { it.QuestionId }
                         ) { answer ->
 
-                            var pointsText by remember(answer.QuestionId) {
-                                mutableStateOf(
-                                    if (answer.IsGraded) {
-                                        answer.PointsEarned.toString()
-                                    } else {
-                                        ""
-                                    }
-                                )
-                            }
+                            val pointsText = gradeDrafts[answer.QuestionId]
+                                ?: if (answer.IsGraded) answer.PointsEarned.toString() else ""
 
                             val points = pointsText
                                 .replace(',', '.')
@@ -227,7 +222,7 @@ fun InstructorEssayGradingScreen(
                                                                 normalized.substringAfter('.').length <= 2)
 
                                             if (validFormat) {
-                                                pointsText = normalized
+                                                onGradeDraftChange(answer.QuestionId, normalized)
                                             }
                                         },
                                         label = {

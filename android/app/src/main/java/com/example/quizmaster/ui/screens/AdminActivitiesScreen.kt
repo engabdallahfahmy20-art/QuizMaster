@@ -1,6 +1,10 @@
 
 package com.example.quizmaster.ui.screens
 
+import androidx.compose.ui.res.stringResource
+
+import com.example.quizmaster.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -20,55 +24,29 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.quizmaster.data.remote.AdminActivityDto
-
-private val ActivityBlue = Color(0xFF3159A8)
-private val ActivityTeal = Color(0xFF0F766E)
-private val ActivityPurple = Color(0xFF7C3AED)
-private val ActivityOrange = Color(0xFFD97706)
-private val ActivitySlate = Color(0xFF64748B)
+import com.example.quizmaster.ui.theme.ActivityBlue
+import com.example.quizmaster.ui.theme.ActivityTeal
+import com.example.quizmaster.ui.theme.ActivityPurple
+import com.example.quizmaster.ui.theme.ActivityOrange
+import com.example.quizmaster.ui.theme.ActivitySlate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminActivitiesScreen(
     activities: List<AdminActivityDto>,
+    searchQuery: String,
+    selectedRole: String,
+    roles: List<String>,
+    filteredActivities: List<AdminActivityDto>,
+    onSearchChange: (String) -> Unit,
+    onRoleChange: (String) -> Unit,
+    onClearFilters: () -> Unit,
     onBackClick: () -> Unit,
     onHomeClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onAccountClick: () -> Unit = {}
 ) {
     val colorScheme = MaterialTheme.colorScheme
-
-    var searchQuery by remember { mutableStateOf("") }
-    var selectedRole by remember { mutableStateOf("All") }
-
-    val roles = remember(activities) {
-        activities
-            .map { it.ActorRole }
-            .filter { it.isNotBlank() }
-            .distinct()
-            .sorted()
-    }
-
-    val filteredActivities = remember(
-        activities,
-        searchQuery,
-        selectedRole
-    ) {
-        activities.filter { activity ->
-            val matchesSearch =
-                searchQuery.isBlank() ||
-                        activity.Description.contains(searchQuery, ignoreCase = true) ||
-                        activity.ActorName.contains(searchQuery, ignoreCase = true) ||
-                        activity.ActorRole.contains(searchQuery, ignoreCase = true) ||
-                        activity.ActivityType.contains(searchQuery, ignoreCase = true)
-
-            val matchesRole =
-                selectedRole == "All" ||
-                        activity.ActorRole.equals(selectedRole, ignoreCase = true)
-
-            matchesSearch && matchesRole
-        }
-    }
 
     val uniqueActors = remember(activities) {
         activities.map { it.ActorUserId }.distinct().size
@@ -88,14 +66,14 @@ fun AdminActivitiesScreen(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            "Activity Log",
+                            stringResource(R.string.activity_log_title),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.onSurface
                         )
 
                         Text(
-                            "Monitor platform activity",
+                            stringResource(R.string.activity_log_subtitle),
                             fontSize = 10.sp,
                             color = colorScheme.onSurface.copy(alpha = 0.65f)
                         )
@@ -105,7 +83,7 @@ fun AdminActivitiesScreen(
                     IconButton(onClick = onBackClick) {
                         Icon(
                             Icons.Default.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.back),
                             tint = colorScheme.primary
                         )
                     }
@@ -127,10 +105,10 @@ fun AdminActivitiesScreen(
                     icon = {
                         Icon(
                             Icons.Default.Home,
-                            contentDescription = "Home"
+                            contentDescription = stringResource(R.string.home)
                         )
                     },
-                    label = { Text("Home") },
+                    label = { Text(stringResource(R.string.home)) },
                     colors = activityNavigationColors()
                 )
 
@@ -140,10 +118,10 @@ fun AdminActivitiesScreen(
                     icon = {
                         Icon(
                             Icons.Default.Notifications,
-                            contentDescription = "Notifications"
+                            contentDescription = stringResource(R.string.notifications)
                         )
                     },
-                    label = { Text("Notifications") },
+                    label = { Text(stringResource(R.string.notifications)) },
                     colors = activityNavigationColors()
                 )
 
@@ -153,10 +131,10 @@ fun AdminActivitiesScreen(
                     icon = {
                         Icon(
                             Icons.Default.Settings,
-                            contentDescription = "Settings"
+                            contentDescription = stringResource(R.string.settings)
                         )
                     },
-                    label = { Text("Settings") },
+                    label = { Text(stringResource(R.string.settings)) },
                     colors = activityNavigationColors()
                 )
 
@@ -166,10 +144,10 @@ fun AdminActivitiesScreen(
                     icon = {
                         Icon(
                             Icons.Default.AccountCircle,
-                            contentDescription = "Account"
+                            contentDescription = stringResource(R.string.account)
                         )
                     },
-                    label = { Text("Account") },
+                    label = { Text(stringResource(R.string.account)) },
                     colors = activityNavigationColors()
                 )
             }
@@ -206,7 +184,7 @@ fun AdminActivitiesScreen(
                         verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         Text(
-                            "PLATFORM MONITORING",
+                            stringResource(R.string.platform_monitoring),
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.3.sp,
@@ -214,14 +192,14 @@ fun AdminActivitiesScreen(
                         )
 
                         Text(
-                            "Everything in one place.",
+                            stringResource(R.string.everything_one_place),
                             fontSize = 19.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = colorScheme.onPrimary
                         )
 
                         Text(
-                            "Review the latest actions across QuizMaster.",
+                            stringResource(R.string.review_platform_actions),
                             fontSize = 10.sp,
                             color = colorScheme.onPrimary.copy(alpha = 0.75f)
                         )
@@ -256,7 +234,7 @@ fun AdminActivitiesScreen(
             ) {
                 ActivitySummaryCard(
                     modifier = Modifier.weight(1f),
-                    title = "Total Activities",
+                    title = stringResource(R.string.total_activities),
                     value = activities.size.toString(),
                     icon = Icons.Default.History,
                     accent = ActivityBlue
@@ -264,7 +242,7 @@ fun AdminActivitiesScreen(
 
                 ActivitySummaryCard(
                     modifier = Modifier.weight(1f),
-                    title = "Unique Actors",
+                    title = stringResource(R.string.unique_actors),
                     value = uniqueActors.toString(),
                     icon = Icons.Default.People,
                     accent = ActivityTeal
@@ -272,7 +250,7 @@ fun AdminActivitiesScreen(
 
                 ActivitySummaryCard(
                     modifier = Modifier.weight(1f),
-                    title = "Activity Types",
+                    title = stringResource(R.string.activity_types),
                     value = activityTypesCount.toString(),
                     icon = Icons.Default.Category,
                     accent = ActivityPurple
@@ -285,11 +263,11 @@ fun AdminActivitiesScreen(
 
             OutlinedTextField(
                 value = searchQuery,
-                onValueChange = { searchQuery = it },
+                onValueChange = onSearchChange,
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = {
                     Text(
-                        "Search activities, users...",
+                        stringResource(R.string.search_activities_users),
                         fontSize = 12.sp,
                         color = colorScheme.onSurface.copy(alpha = 0.55f)
                     )
@@ -297,18 +275,18 @@ fun AdminActivitiesScreen(
                 leadingIcon = {
                     Icon(
                         Icons.Default.Search,
-                        contentDescription = "Search",
+                        contentDescription = stringResource(R.string.search),
                         tint = colorScheme.onSurface.copy(alpha = 0.65f)
                     )
                 },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(
-                            onClick = { searchQuery = "" }
+                            onClick = { onSearchChange("") }
                         ) {
                             Icon(
                                 Icons.Default.Close,
-                                contentDescription = "Clear search",
+                                contentDescription = stringResource(R.string.clear_search),
                                 tint = colorScheme.onSurface
                             )
                         }
@@ -332,7 +310,7 @@ fun AdminActivitiesScreen(
             // ROLE FILTERS
 
             Text(
-                "Filter by role",
+                stringResource(R.string.filter_by_role),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 color = colorScheme.onSurface
@@ -348,8 +326,8 @@ fun AdminActivitiesScreen(
             ) {
                 FilterChip(
                     selected = selectedRole == "All",
-                    onClick = { selectedRole = "All" },
-                    label = { Text("All") },
+                    onClick = { onRoleChange("All") },
+                    label = { Text(stringResource(R.string.all_filter)) },
                     leadingIcon = if (selectedRole == "All") {
                         {
                             Icon(
@@ -367,8 +345,8 @@ fun AdminActivitiesScreen(
                 roles.forEach { role ->
                     FilterChip(
                         selected = selectedRole == role,
-                        onClick = { selectedRole = role },
-                        label = { Text(role) },
+                        onClick = { onRoleChange(role) },
+                        label = { Text(localizedActivityRole(role)) },
                         leadingIcon = if (selectedRole == role) {
                             {
                                 Icon(
@@ -398,14 +376,14 @@ fun AdminActivitiesScreen(
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
-                        "All Activities",
+                        stringResource(R.string.all_activities),
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.onSurface
                     )
 
                     Text(
-                        "${filteredActivities.size} activities found",
+                        stringResource(R.string.activities_found, filteredActivities.size),
                         fontSize = 10.sp,
                         color = colorScheme.onSurface.copy(alpha = 0.65f)
                     )
@@ -431,7 +409,7 @@ fun AdminActivitiesScreen(
                         )
 
                         Text(
-                            if (selectedRole == "All") "All roles" else selectedRole,
+                            if (selectedRole == "All") stringResource(R.string.all_roles) else localizedActivityRole(selectedRole),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.primary
@@ -471,26 +449,23 @@ fun AdminActivitiesScreen(
                         }
 
                         Text(
-                            "No activities found",
+                            stringResource(R.string.no_activities_found),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.onSurface
                         )
 
                         Text(
-                            "Try changing your search or filter.",
+                            stringResource(R.string.change_search_filter),
                             fontSize = 11.sp,
                             color = colorScheme.onSurface.copy(alpha = 0.65f)
                         )
 
                         TextButton(
-                            onClick = {
-                                searchQuery = ""
-                                selectedRole = "All"
-                            }
+                            onClick = onClearFilters
                         ) {
                             Text(
-                                "Clear filters",
+                                stringResource(R.string.clear_filters),
                                 color = colorScheme.primary
                             )
                         }
@@ -592,7 +567,7 @@ private fun ActivityItemCard(
                     )
 
                     Text(
-                        activity.ActorRole,
+                        localizedActivityRole(activity.ActorRole),
                         fontSize = 10.sp,
                         color = colorScheme.onSurface.copy(alpha = 0.65f)
                     )
@@ -608,7 +583,7 @@ private fun ActivityItemCard(
                         color = iconBackground
                     ) {
                         Text(
-                            activity.ActivityType.ifBlank { "Activity" },
+                            if (activity.ActivityType.isBlank()) stringResource(R.string.activity_label) else activity.ActivityType,
                             modifier = Modifier.padding(
                                 horizontal = 8.dp,
                                 vertical = 5.dp
@@ -639,6 +614,17 @@ private fun ActivityItemCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun localizedActivityRole(role: String): String {
+    return when (role.trim().lowercase()) {
+        "admin", "administrator" -> stringResource(R.string.qm_role_administrator)
+        "instructor" -> stringResource(R.string.qm_role_instructor)
+        "student" -> stringResource(R.string.qm_role_student)
+        "teacher" -> stringResource(R.string.qm_role_instructor)
+        else -> role
     }
 }
 

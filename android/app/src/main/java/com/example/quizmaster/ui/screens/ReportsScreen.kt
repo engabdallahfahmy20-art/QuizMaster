@@ -1,5 +1,6 @@
 package com.example.quizmaster.ui.screens
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.graphics.Paint
@@ -21,61 +22,73 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.quizmaster.R
 import com.example.quizmaster.data.remote.*
+import com.example.quizmaster.model.Student
+import com.example.quizmaster.model.Instructor
 import java.io.File
 import java.io.FileOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.xml.sax.helpers.AttributesImpl
+import androidx.compose.ui.res.stringResource
 
 private enum class ReportType(
-    val title: String,
-    val description: String,
+    val titleRes: Int,
+    val descriptionRes: Int,
     val icon: ImageVector
 ) {
     STUDENTS(
-        "Students Report",
-        "Student accounts and academic information",
+        R.string.report_students_title,
+        R.string.report_students_description,
         Icons.Default.Groups
     ),
     INSTRUCTORS(
-        "Instructors Report",
-        "Instructor accounts and approval status",
+        R.string.report_instructors_title,
+        R.string.report_instructors_description,
         Icons.Default.People
     ),
     COURSES(
-        "Courses Report",
-        "Courses, instructors and enrollment",
+        R.string.report_courses_title,
+        R.string.report_courses_description,
         Icons.Default.MenuBook
     ),
     QUIZZES(
-        "Quiz Overview",
-        "Available quiz and success-rate statistics",
+        R.string.report_quizzes_title,
+        R.string.report_quizzes_description,
         Icons.Default.Quiz
     ),
     OVERALL(
-        "Overall Statistics",
-        "A summary of the platform statistics",
+        R.string.report_overall_title,
+        R.string.report_overall_description,
         Icons.Default.Assessment
     )
 }
 
+@SuppressLint("LocalContextGetResourceValueCall", "StringFormatInvalid")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReportsScreen(
-    students: List<AdminStudentDto>,
-    instructors: List<AdminInstructorDto>,
+    students: List<Student>,
+    instructors: List<Instructor>,
     courses: List<AdminCourseManagementDto>,
     dashboardStats: AdminDashboardStatsDto?,
     isLoading: Boolean,
+    selectedReportType: String,
+    isExporting: Boolean,
+    onBeginExport: () -> Boolean,
+    onFinishExport: () -> Unit,
+    onReportTypeChange: (String) -> Unit,
     onBackClick: () -> Unit
 ) {
     val context = LocalContext.current
     val colorScheme = MaterialTheme.colorScheme
+
 
     val ReportBlue = colorScheme.primary
     val ReportDark = colorScheme.onSurface
@@ -85,22 +98,19 @@ fun ReportsScreen(
     val ReportLightBlue = colorScheme.secondaryContainer
     val ReportGreen = Color(0xFF15803D)
 
-    var selectedReport by remember {
-        mutableStateOf(ReportType.OVERALL)
-    }
-
-    var isExporting by remember {
-        mutableStateOf(false)
-    }
+    val selectedReport = ReportType.values().firstOrNull { it.name == selectedReportType }
+        ?: ReportType.OVERALL
 
     val reportRows = remember(
         selectedReport,
         students,
         instructors,
         courses,
-        dashboardStats
+        dashboardStats,
+        context
     ) {
         buildReportRows(
+            context,
             selectedReport,
             students,
             instructors,
@@ -116,13 +126,13 @@ fun ReportsScreen(
                 title = {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            "Reports Center",
+                            stringResource(R.string.report_center_title),
                             fontSize = 19.sp,
                             fontWeight = FontWeight.Bold,
                             color = ReportDark
                         )
                         Text(
-                            "QuizMaster Analytics",
+                            stringResource(R.string.quizmaster_analytics),
                             fontSize = 10.sp,
                             color = ReportMuted
                         )
@@ -132,7 +142,7 @@ fun ReportsScreen(
                     IconButton(onClick = onBackClick) {
                         Icon(
                             Icons.Default.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.back),
                             tint = ReportBlue
                         )
                     }
@@ -174,7 +184,7 @@ fun ReportsScreen(
                         verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         Text(
-                            "REPORTING & INSIGHTS",
+                            stringResource(R.string.reporting_insights),
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.4.sp,
@@ -182,7 +192,7 @@ fun ReportsScreen(
                         )
 
                         Text(
-                            "Your platform data,\none clear picture.",
+                            stringResource(R.string.report_header_title),
                             fontSize = 21.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = colorScheme.onPrimaryContainer,
@@ -190,7 +200,7 @@ fun ReportsScreen(
                         )
 
                         Text(
-                            "Select a report and export it as PDF or Excel.",
+                            stringResource(R.string.report_header_description),
                             fontSize = 10.sp,
                             color = colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                         )
@@ -209,7 +219,7 @@ fun ReportsScreen(
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "Platform Summary",
+                    stringResource(R.string.platform_summary),
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
                     color = ReportDark
@@ -220,13 +230,13 @@ fun ReportsScreen(
                 ) {
                     SummaryCard(
                         modifier = Modifier.weight(1f),
-                        title = "Students",
+                        title = stringResource(R.string.students),
                         value = students.size.toString(),
                         icon = Icons.Default.Groups
                     )
                     SummaryCard(
                         modifier = Modifier.weight(1f),
-                        title = "Instructors",
+                        title = stringResource(R.string.instructors),
                         value = instructors.size.toString(),
                         icon = Icons.Default.People
                     )
@@ -237,13 +247,13 @@ fun ReportsScreen(
                 ) {
                     SummaryCard(
                         modifier = Modifier.weight(1f),
-                        title = "Courses",
+                        title = stringResource(R.string.courses),
                         value = courses.size.toString(),
                         icon = Icons.Default.MenuBook
                     )
                     SummaryCard(
                         modifier = Modifier.weight(1f),
-                        title = "Quizzes",
+                        title = stringResource(R.string.quizzes),
                         value = dashboardStats?.totalQuizzes?.toString() ?: "—",
                         icon = Icons.Default.Quiz
                     )
@@ -254,14 +264,14 @@ fun ReportsScreen(
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "Available Reports",
+                    stringResource(R.string.available_reports),
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
                     color = ReportDark
                 )
 
                 Text(
-                    "Choose the report you want to preview and export.",
+                    stringResource(R.string.choose_report_hint),
                     fontSize = 11.sp,
                     color = ReportMuted
                 )
@@ -270,7 +280,7 @@ fun ReportsScreen(
                     ReportTypeCard(
                         report = report,
                         selected = selectedReport == report,
-                        onClick = { selectedReport = report }
+                        onClick = { onReportTypeChange(report.name) }
                     )
                 }
             }
@@ -284,7 +294,7 @@ fun ReportsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "Report Preview",
+                        stringResource(R.string.report_preview),
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
                         color = ReportDark
@@ -295,7 +305,7 @@ fun ReportsScreen(
                         color = ReportLightBlue
                     ) {
                         Text(
-                            "${reportRows.size} records",
+                            stringResource(R.string.report_records_count, reportRows.size),
                             modifier = Modifier.padding(
                                 horizontal = 9.dp,
                                 vertical = 5.dp
@@ -322,7 +332,7 @@ fun ReportsScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            selectedReport.title,
+                            stringResource(selectedReport.titleRes),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = ReportDark
@@ -346,7 +356,7 @@ fun ReportsScreen(
 
                             reportRows.isEmpty() -> {
                                 Text(
-                                    "No data available for this report.",
+                                    stringResource(R.string.report_no_data),
                                     fontSize = 12.sp,
                                     color = ReportMuted,
                                     modifier = Modifier.padding(vertical = 12.dp)
@@ -378,7 +388,7 @@ fun ReportsScreen(
 
                                 if (reportRows.size > 8) {
                                     Text(
-                                        "+ ${reportRows.size - 8} more records in the exported report",
+                                        stringResource(R.string.report_more_records, reportRows.size - 8),
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = ReportBlue
@@ -394,31 +404,31 @@ fun ReportsScreen(
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "Export Report",
+                    stringResource(R.string.export_report),
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
                     color = ReportDark
                 )
 
                 Text(
-                    "Generate a file containing the complete available report data.",
+                    stringResource(R.string.export_report_description),
                     fontSize = 11.sp,
                     color = ReportMuted
                 )
-
+                val reportTitle = stringResource(selectedReport.titleRes)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Button(
                         onClick = {
-                            if (isExporting) return@Button
+                            if (!onBeginExport()) return@Button
 
-                            isExporting = true
                             try {
                                 val file = createExcelReport(
                                     context,
-                                    selectedReport.title,
+                                    context.getString(selectedReport.titleRes),
+                                    context.getString(R.string.report_generated_subtitle),
                                     reportRows
                                 )
                                 shareReport(
@@ -427,13 +437,14 @@ fun ReportsScreen(
                                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                                 )
                             } catch (e: Exception) {
+                                e.printStackTrace()
                                 Toast.makeText(
                                     context,
-                                    "Excel export failed: ${e.message}",
+                                    e.toString(),
                                     Toast.LENGTH_LONG
                                 ).show()
                             } finally {
-                                isExporting = false
+                                onFinishExport()
                             }
                         },
                         enabled = !isExporting && !isLoading && reportRows.isNotEmpty(),
@@ -450,29 +461,29 @@ fun ReportsScreen(
                             contentDescription = null
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text("Excel", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.excel), fontWeight = FontWeight.Bold)
                     }
 
                     Button(
                         onClick = {
-                            if (isExporting) return@Button
+                            if (!onBeginExport()) return@Button
 
-                            isExporting = true
                             try {
                                 val file = createPdfReport(
                                     context,
-                                    selectedReport.title,
+                                    context.getString(selectedReport.titleRes),
+                                    context.getString(R.string.report_generated_subtitle),
                                     reportRows
                                 )
                                 shareReport(context, file, "application/pdf")
                             } catch (e: Exception) {
                                 Toast.makeText(
                                     context,
-                                    "PDF export failed: ${e.message}",
+                                    context.getString(R.string.pdf_export_failed, e.message ?: ""),
                                     Toast.LENGTH_LONG
                                 ).show()
                             } finally {
-                                isExporting = false
+                                onFinishExport()
                             }
                         },
                         enabled = !isExporting && !isLoading && reportRows.isNotEmpty(),
@@ -489,7 +500,7 @@ fun ReportsScreen(
                             contentDescription = null
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text("PDF", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.pdf), fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -521,7 +532,7 @@ fun ReportsScreen(
                         modifier = Modifier.size(19.dp)
                     )
                     Text(
-                        "Student performance details require a dedicated Admin API. This screen only exports data currently available through the Admin endpoints.",
+                        stringResource(R.string.report_api_limitation),
                         fontSize = 10.sp,
                         color = colorScheme.onTertiaryContainer,
                         lineHeight = 16.sp
@@ -535,54 +546,72 @@ fun ReportsScreen(
 // ================= REPORT DATA =================
 
 private fun buildReportRows(
+    context: Context,
     report: ReportType,
-    students: List<AdminStudentDto>,
-    instructors: List<AdminInstructorDto>,
+    students: List<Student>,
+    instructors: List<Instructor>,
     courses: List<AdminCourseManagementDto>,
     stats: AdminDashboardStatsDto?
 ): List<Pair<String, String>> {
-    return when (report) {
+    fun text(resId: Int, vararg args: Any): String = context.getString(resId, *args)
+    val yes = text(R.string.yes)
+    val no = text(R.string.no)
+    val unavailable = text(R.string.unavailable)
 
+    return when (report) {
         ReportType.STUDENTS -> students.map {
-            it.FullName to
-                    "Email: ${it.Email} | Active: ${if (it.IsActive) "Yes" else "No"} | " +
-                    "College: ${it.College} | Department: ${it.Department} | " +
-                    "Academic Year: ${it.AcademicYear} | Phone: ${it.PhoneNumber}"
+            it.FullName to text(
+                R.string.report_student_row_details,
+                it.Email,
+                if (it.IsActive) yes else no,
+                it.College,
+                it.Department,
+                it.AcademicYear,
+                it.PhoneNumber
+            )
         }
 
         ReportType.INSTRUCTORS -> instructors.map {
-            it.FullName to
-                    "Email: ${it.Email} | Active: ${if (it.IsActive) "Yes" else "No"} | " +
-                    "Approved: ${if (it.IsApproved) "Yes" else "No"} | " +
-                    "College: ${it.College ?: "—"} | Department: ${it.Department ?: "—"} | " +
-                    "Specialization: ${it.Specialization ?: "—"}"
+            it.FullName to text(
+                R.string.report_instructor_row_details,
+                it.Email,
+                if (it.IsActive) yes else no,
+                if (it.IsApproved) yes else no,
+                it.College ?: "—",
+                it.Department ?: "—",
+                it.Specialization ?: "—"
+            )
         }
 
         ReportType.COURSES -> courses.map {
-            it.CourseName to
-                    "Instructor: ${it.InstructorName} | Students: ${it.StudentsCount} | " +
-                    "Join Code: ${it.JoinCode} | Active: ${if (it.IsActive) "Yes" else "No"}"
+            it.CourseName to text(
+                R.string.report_course_row_details,
+                it.InstructorName,
+                it.StudentsCount,
+                it.JoinCode,
+                if (it.IsActive) yes else no
+            )
         }
 
         ReportType.QUIZZES -> listOf(
-            "Total Quizzes" to (stats?.totalQuizzes?.toString() ?: "Unavailable"),
-            "Average Success Rate" to (
-                    stats?.averageSuccessRate?.let { "$it%" } ?: "Unavailable"
-                    ),
-            "Total Students" to (stats?.totalStudents?.toString() ?: "Unavailable")
+            text(R.string.total_quizzes) to (stats?.totalQuizzes?.toString() ?: unavailable),
+            text(R.string.average_success_rate) to (
+                stats?.averageSuccessRate?.let { "$it%" } ?: unavailable
+            ),
+            text(R.string.total_students) to (stats?.totalStudents?.toString() ?: unavailable)
         )
 
         ReportType.OVERALL -> listOf(
-            "Total Students" to (stats?.totalStudents?.toString() ?: "Unavailable"),
-            "Total Instructors" to instructors.size.toString(),
-            "Total Courses" to courses.size.toString(),
-            "Total Quizzes" to (stats?.totalQuizzes?.toString() ?: "Unavailable"),
-            "Average Success Rate" to (
-                    stats?.averageSuccessRate?.let { "$it%" } ?: "Unavailable"
-                    ),
-            "Active Instructors" to instructors.count { it.IsActive }.toString(),
-            "Approved Instructors" to instructors.count { it.IsApproved }.toString(),
-            "Active Courses" to courses.count { it.IsActive }.toString()
+            text(R.string.total_students) to (stats?.totalStudents?.toString() ?: unavailable),
+            text(R.string.total_instructors) to instructors.size.toString(),
+            text(R.string.total_courses) to courses.size.toString(),
+            text(R.string.total_quizzes) to (stats?.totalQuizzes?.toString() ?: unavailable),
+            text(R.string.average_success_rate) to (
+                stats?.averageSuccessRate?.let { "$it%" } ?: unavailable
+            ),
+            text(R.string.active_instructors) to instructors.count { it.IsActive }.toString(),
+            text(R.string.approved_instructors) to instructors.count { it.IsApproved }.toString(),
+            text(R.string.active_courses) to courses.count { it.IsActive }.toString()
         )
     }
 }
@@ -693,13 +722,13 @@ private fun ReportTypeCard(
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Text(
-                    report.title,
+                    stringResource(report.titleRes),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = colorScheme.onSurface
                 )
                 Text(
-                    report.description,
+                    stringResource(report.descriptionRes),
                     fontSize = 10.sp,
                     color = colorScheme.onSurfaceVariant
                 )
@@ -708,7 +737,9 @@ private fun ReportTypeCard(
             if (selected) {
                 Icon(
                     Icons.Default.CheckCircle,
-                    contentDescription = "Selected",
+
+                    contentDescription = stringResource(R.string.selected),
+
                     tint = colorScheme.primary,
                     modifier = Modifier.size(21.dp)
                 )
@@ -728,6 +759,7 @@ private fun ReportTypeCard(
 private fun createExcelReport(
     context: Context,
     title: String,
+    subtitle: String,
     rows: List<Pair<String, String>>
 ): File {
     val directory = File(context.cacheDir, "reports").apply { mkdirs() }
@@ -800,12 +832,16 @@ private fun createExcelReport(
         sheet.append("</row>")
 
         sheet.append("<row r=\"2\">")
-        sheet.append(cell("A2", "Name / Metric"))
-        sheet.append(cell("B2", "Details / Value"))
+        sheet.append(cell("A2", subtitle))
+        sheet.append("</row>")
+
+        sheet.append("<row r=\"3\">")
+        sheet.append(cell("A3", "Name / Metric"))
+        sheet.append(cell("B3", "Details / Value"))
         sheet.append("</row>")
 
         rows.forEachIndexed { index, row ->
-            val rowNumber = index + 3
+            val rowNumber = index + 4
             sheet.append("<row r=\"$rowNumber\">")
             sheet.append(cell("A$rowNumber", row.first))
             sheet.append(cell("B$rowNumber", row.second))
@@ -825,6 +861,7 @@ private fun createExcelReport(
 private fun createPdfReport(
     context: Context,
     title: String,
+    subtitle: String,
     rows: List<Pair<String, String>>
 ): File {
     val document = PdfDocument()
@@ -875,13 +912,22 @@ private fun createPdfReport(
         canvas.drawText("QuizMaster", margin, 35f, headingPaint)
         canvas.drawText(title, margin, y, titlePaint)
         y += 24f
-        canvas.drawText(
-            "Generated platform report",
-            margin,
-            y,
-            subtitlePaint
+        val subtitleLayout = android.text.StaticLayout.Builder.obtain(
+            subtitle,
+            0,
+            subtitle.length,
+            android.text.TextPaint(subtitlePaint),
+            (pageWidth - margin * 2).toInt()
         )
-        y += 28f
+            .setAlignment(android.text.Layout.Alignment.ALIGN_NORMAL)
+            .setTextDirection(android.text.TextDirectionHeuristics.FIRSTSTRONG_LTR)
+            .setIncludePad(false)
+            .build()
+        canvas.save()
+        canvas.translate(margin, y)
+        subtitleLayout.draw(canvas)
+        canvas.restore()
+        y += subtitleLayout.height + 12f
         canvas.drawLine(
             margin,
             y,
@@ -978,6 +1024,7 @@ private fun createPdfReport(
 
 // ================= SHARE FILE =================
 
+
 private fun shareReport(
     context: Context,
     file: File,
@@ -995,10 +1042,16 @@ private fun shareReport(
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 
-    context.startActivity(
-        Intent.createChooser(intent, "Share ${file.name}")
-    )
+    val chooser = Intent.createChooser(
+        intent,
+        "Share ${file.name}"
+    ).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    context.startActivity(chooser)
 }
+
 
 private fun safeFileName(value: String): String {
     return value

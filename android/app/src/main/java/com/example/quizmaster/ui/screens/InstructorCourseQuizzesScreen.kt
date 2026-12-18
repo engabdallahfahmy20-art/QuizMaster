@@ -18,16 +18,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.quizmaster.R
-import com.example.quizmaster.data.remote.QuizDto
+import com.example.quizmaster.model.Quiz
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InstructorCourseQuizzesScreen(
     courseName: String,
-    quizzes: List<QuizDto>,
+    quizzes: List<Quiz>,
     isLoading: Boolean,
     onCreateQuiz: () -> Unit,
-    onQuizClick: (QuizDto) -> Unit,
+    onQuizClick: (Quiz) -> Unit,
     onBackClick: () -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme

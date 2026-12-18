@@ -25,14 +25,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.quizmaster.R
-import com.example.quizmaster.data.remote.QuizDto
+import com.example.quizmaster.model.Quiz
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudentQuizzesScreen(
-    quizzes: List<QuizDto>,
+    quizzes: List<Quiz>,
     isLoading: Boolean,
-    onQuizClick: (QuizDto) -> Unit,
+    onQuizClick: (Quiz) -> Unit,
     onBackClick: () -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
@@ -70,7 +70,7 @@ fun StudentQuizzesScreen(
                                 color = colorScheme.onSurface
                             )
                             Text(
-                                text = "Your available quizzes",
+                                text = stringResource(R.string.student_quizzes_subtitle),
                                 fontSize = 12.sp,
                                 color = colorScheme.onSurfaceVariant
                             )
@@ -99,7 +99,7 @@ fun StudentQuizzesScreen(
                         )
                         Spacer(modifier = Modifier.height(14.dp))
                         Text(
-                            text = "Loading quizzes...",
+                            text = stringResource(R.string.student_quizzes_loading),
                             color = colorScheme.onSurfaceVariant,
                             fontSize = 14.sp
                         )
@@ -140,7 +140,7 @@ fun StudentQuizzesScreen(
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Text(
-                            text = "Your quizzes will appear here when they become available.",
+                            text = stringResource(R.string.student_quizzes_empty),
                             fontSize = 13.sp,
                             color = colorScheme.onSurfaceVariant,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -168,13 +168,13 @@ fun StudentQuizzesScreen(
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Text(
-                                        text = "Available Quizzes",
+                                        text = stringResource(R.string.student_quizzes_available),
                                         fontSize = 19.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = colorScheme.onBackground
                                     )
                                     Text(
-                                        text = "Choose a quiz to get started",
+                                        text = stringResource(R.string.student_quizzes_choose),
                                         fontSize = 12.sp,
                                         color = colorScheme.onSurfaceVariant
                                     )
@@ -185,7 +185,7 @@ fun StudentQuizzesScreen(
                                     shape = RoundedCornerShape(12.dp)
                                 ) {
                                     Text(
-                                        text = "${quizzes.size} Quizzes",
+                                        text = stringResource(R.string.student_quizzes_count),
                                         modifier = Modifier.padding(
                                             horizontal = 12.dp,
                                             vertical = 8.dp

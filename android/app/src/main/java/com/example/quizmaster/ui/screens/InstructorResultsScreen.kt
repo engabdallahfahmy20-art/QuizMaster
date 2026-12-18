@@ -29,8 +29,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-
-private val ResultsBlue = Color(0xFF3159A8)
+import com.example.quizmaster.ui.theme.ResultsBlue
 
 @Composable
 fun InstructorResultsScreen(
@@ -77,7 +76,7 @@ fun InstructorResultsScreen(
                     )
 
                     Text(
-                        text = "Review student submissions",
+                        text = stringResource(R.string.qm_review_student_submissions),
                         fontSize = 12.sp,
                         color = colorScheme.onSurfaceVariant
                     )
@@ -135,7 +134,7 @@ fun InstructorResultsScreen(
                         )
 
                         Text(
-                            text = "Total student submissions",
+                            text = stringResource(R.string.qm_total_student_submissions),
                             color = Color.White.copy(alpha = 0.8f),
                             fontSize = 11.sp
                         )
@@ -177,7 +176,7 @@ fun InstructorResultsScreen(
                     )
 
                     Text(
-                        text = "Student quiz attempts and scores",
+                        text = stringResource(R.string.qm_student_quiz_attempts_scores),
                         fontSize = 12.sp,
                         color = colorScheme.onSurfaceVariant
                     )
@@ -220,7 +219,7 @@ fun InstructorResultsScreen(
                             Spacer(Modifier.height(12.dp))
 
                             Text(
-                                text = "Loading results...",
+                                text = stringResource(R.string.qm_loading_results),
                                 color = colorScheme.onSurfaceVariant,
                                 fontSize = 13.sp
                             )
@@ -277,7 +276,7 @@ fun InstructorResultsScreen(
                                 Spacer(Modifier.height(6.dp))
 
                                 Text(
-                                    text = "Student submissions will appear here.",
+                                    text = stringResource(R.string.qm_submissions_appear_here),
                                     color = colorScheme.onSurfaceVariant,
                                     fontSize = 12.sp
                                 )
@@ -416,12 +415,13 @@ fun InstructorResultsScreen(
                                         Spacer(Modifier.width(8.dp))
 
                                         Text(
-                                            text = "Time taken: ${
+                                            text = stringResource(
+                                                R.string.time_taken_format,
                                                 calculateQuizDuration(
                                                     result.StartedAt,
                                                     result.SubmittedAt
                                                 )
-                                            }",
+                                            ),
                                             color = colorScheme.onSurface,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Medium

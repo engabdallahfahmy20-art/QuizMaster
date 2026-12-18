@@ -20,13 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.quizmaster.R
-
-data class CourseQuiz(
-    val id: Int,
-    val title: String,
-    val description: String?,
-    val durationMinutes: Int
-)
+import com.example.quizmaster.model.CourseQuiz
 
 @Composable
 fun CourseQuizzesScreen(

@@ -1,6 +1,10 @@
 
 package com.example.quizmaster.ui.screens
 
+import androidx.compose.ui.res.stringResource
+
+import com.example.quizmaster.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,9 +28,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.quizmaster.data.remote.AdminCourseManagementDto
-
-private val AdminGreen = Color(0xFF16865B)
-private val AdminRed = Color(0xFFD94848)
+import com.example.quizmaster.ui.theme.AdminGreen
+import com.example.quizmaster.ui.theme.AdminRed
 
 @Composable
 fun AdminCoursesScreen(
@@ -60,7 +63,7 @@ fun AdminCoursesScreen(
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.admin_back),
                             tint = colorScheme.onPrimary
                         )
                     }
@@ -69,14 +72,14 @@ fun AdminCoursesScreen(
 
                     Column {
                         Text(
-                            text = "Course Management",
+                            text = stringResource(R.string.admin_course_management),
                             style = MaterialTheme.typography.titleLarge,
                             color = colorScheme.onPrimary,
                             fontWeight = FontWeight.Bold
                         )
 
                         Text(
-                            text = "Manage and monitor all courses",
+                            text = stringResource(R.string.admin_courses_description),
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onPrimary.copy(alpha = 0.72f)
                         )
@@ -103,7 +106,7 @@ fun AdminCoursesScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     CourseSummaryCard(
-                        title = "Total Courses",
+                        title = stringResource(R.string.admin_total_courses),
                         value = courses.size.toString(),
                         icon = {
                             Icon(
@@ -116,7 +119,7 @@ fun AdminCoursesScreen(
                     )
 
                     CourseSummaryCard(
-                        title = "Active",
+                        title = stringResource(R.string.admin_active),
                         value = activeCourses.toString(),
                         icon = {
                             Icon(
@@ -129,7 +132,7 @@ fun AdminCoursesScreen(
                     )
 
                     CourseSummaryCard(
-                        title = "Inactive",
+                        title = stringResource(R.string.admin_inactive),
                         value = inactiveCourses.toString(),
                         icon = {
                             Icon(
@@ -151,14 +154,14 @@ fun AdminCoursesScreen(
                 ) {
                     Column {
                         Text(
-                            text = "All Courses",
+                            text = stringResource(R.string.admin_all_courses),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.onSurface
                         )
 
                         Text(
-                            text = "${courses.size} courses available",
+                            text = stringResource(R.string.admin_courses_available_count, courses.size),
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onSurfaceVariant
                         )
@@ -188,7 +191,7 @@ fun AdminCoursesScreen(
                         }
 
                         Spacer(Modifier.width(6.dp))
-                        Text("Refresh")
+                        Text(stringResource(R.string.refresh))
                     }
                 }
             }
@@ -226,7 +229,7 @@ fun AdminCoursesScreen(
                             )
                             Spacer(Modifier.height(12.dp))
                             Text(
-                                "Loading courses...",
+                                stringResource(R.string.admin_loading_courses),
                                 color = colorScheme.onSurfaceVariant
                             )
                         }
@@ -362,7 +365,7 @@ private fun AdminCourseCard(
                     Spacer(Modifier.height(5.dp))
 
                     Text(
-                        text = "Course ID: ${course.CourseId}",
+                        text = stringResource(R.string.admin_course_id_value, course.CourseId),
                         style = MaterialTheme.typography.labelSmall,
                         color = colorScheme.onSurfaceVariant
                     )
@@ -393,7 +396,7 @@ private fun AdminCourseCard(
 
                     Column {
                         Text(
-                            text = "Join Code",
+                            text = stringResource(R.string.admin_join_code),
                             style = MaterialTheme.typography.labelSmall,
                             color = colorScheme.onSurfaceVariant
                         )
@@ -411,7 +414,7 @@ private fun AdminCourseCard(
             Spacer(Modifier.height(16.dp))
 
             Text(
-                text = "INSTRUCTOR INFORMATION",
+                text = stringResource(R.string.admin_instructor_information),
                 style = MaterialTheme.typography.labelSmall,
                 color = colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.Bold
@@ -428,7 +431,7 @@ private fun AdminCourseCard(
                         modifier = Modifier.size(18.dp)
                     )
                 },
-                label = "Instructor",
+                label = stringResource(R.string.admin_instructor),
                 value = course.InstructorName
             )
 
@@ -443,7 +446,7 @@ private fun AdminCourseCard(
                         modifier = Modifier.size(18.dp)
                     )
                 },
-                label = "Email",
+                label = stringResource(R.string.admin_email),
                 value = course.InstructorEmail
             )
 
@@ -474,7 +477,7 @@ private fun AdminCourseCard(
 
                     Column {
                         Text(
-                            text = "Students Enrolled",
+                            text = stringResource(R.string.admin_students_enrolled),
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onSurfaceVariant
                         )
@@ -489,7 +492,7 @@ private fun AdminCourseCard(
                 }
 
                 Text(
-                    text = "ID: ${course.InstructorId}",
+                    text = stringResource(R.string.admin_instructor_id_value, course.InstructorId),
                     style = MaterialTheme.typography.labelSmall,
                     color = colorScheme.onSurfaceVariant
                 )
@@ -512,7 +515,7 @@ private fun AdminCourseCard(
                 )
 
                 Spacer(Modifier.width(8.dp))
-                Text("View Students")
+                Text(stringResource(R.string.view_students))
             }
 
             Spacer(Modifier.height(9.dp))
@@ -540,9 +543,9 @@ private fun AdminCourseCard(
                 } else {
                     Text(
                         text = if (course.IsActive) {
-                            "Deactivate Course"
+                            stringResource(R.string.admin_deactivate_course)
                         } else {
-                            "Activate Course"
+                            stringResource(R.string.admin_activate_course)
                         },
                         fontWeight = FontWeight.SemiBold
                     )
@@ -596,7 +599,7 @@ private fun CourseStatusBadge(
             Spacer(Modifier.width(6.dp))
 
             Text(
-                text = if (isActive) "Active" else "Inactive",
+                text = if (isActive) stringResource(R.string.admin_active) else stringResource(R.string.admin_inactive),
                 color = contentColor,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold
@@ -674,7 +677,7 @@ private fun EmptyCoursesState() {
             Spacer(Modifier.height(12.dp))
 
             Text(
-                text = "No Courses Found",
+                text = stringResource(R.string.admin_no_courses_found),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = colorScheme.onSurface
@@ -683,7 +686,7 @@ private fun EmptyCoursesState() {
             Spacer(Modifier.height(5.dp))
 
             Text(
-                text = "There are no courses to display right now.",
+                text = stringResource(R.string.admin_no_courses_display),
                 style = MaterialTheme.typography.bodySmall,
                 color = colorScheme.onSurfaceVariant
             )

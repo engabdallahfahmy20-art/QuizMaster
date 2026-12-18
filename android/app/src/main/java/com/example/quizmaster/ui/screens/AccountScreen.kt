@@ -1,6 +1,8 @@
 
 package com.example.quizmaster.ui.screens
 
+import com.example.quizmaster.R
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -40,9 +42,9 @@ fun AccountScreen(
     val colorScheme = MaterialTheme.colorScheme
 
     val accountType = when (role.lowercase()) {
-        "admin" -> "Administrator"
-        "instructor" -> "Instructor"
-        "student" -> "Student"
+        "admin" -> stringResource(R.string.qm_role_administrator)
+        "instructor" -> stringResource(R.string.qm_role_instructor)
+        "student" -> stringResource(R.string.qm_role_student)
         else -> role
     }
 
@@ -56,7 +58,7 @@ fun AccountScreen(
             TopAppBar(
                 title = {
                     Text(
-                        "My Account",
+                        stringResource(R.string.qm_my_account),
                         color = colorScheme.onSurface
                     )
                 },
@@ -64,7 +66,7 @@ fun AccountScreen(
                     IconButton(onClick = onBackClick) {
                         Icon(
                             Icons.Default.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.back),
                             tint = colorScheme.onSurface
                         )
                     }
@@ -88,9 +90,9 @@ fun AccountScreen(
                             selected = false,
                             onClick = onHomeClick,
                             icon = {
-                                Icon(Icons.Default.Home, contentDescription = "Home")
+                                Icon(Icons.Default.Home, contentDescription = stringResource(R.string.home))
                             },
-                            label = { Text("Home") },
+                            label = { Text(stringResource(R.string.home)) },
                             colors = accountNavigationColors()
                         )
 
@@ -98,9 +100,9 @@ fun AccountScreen(
                             selected = false,
                             onClick = onNotificationsClick,
                             icon = {
-                                Icon(Icons.Default.Notifications, contentDescription = "Notifications")
+                                Icon(Icons.Default.Notifications, contentDescription = stringResource(R.string.notifications))
                             },
-                            label = { Text("Notifications") },
+                            label = { Text(stringResource(R.string.notifications)) },
                             colors = accountNavigationColors()
                         )
 
@@ -108,9 +110,9 @@ fun AccountScreen(
                             selected = false,
                             onClick = onSettingsClick,
                             icon = {
-                                Icon(Icons.Default.Settings, contentDescription = "Settings")
+                                Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings))
                             },
-                            label = { Text("Settings") },
+                            label = { Text(stringResource(R.string.settings)) },
                             colors = accountNavigationColors()
                         )
 
@@ -118,9 +120,9 @@ fun AccountScreen(
                             selected = true,
                             onClick = {},
                             icon = {
-                                Icon(Icons.Default.AccountCircle, contentDescription = "Account")
+                                Icon(Icons.Default.AccountCircle, contentDescription = stringResource(R.string.account))
                             },
-                            label = { Text("Account") },
+                            label = { Text(stringResource(R.string.account)) },
                             colors = accountNavigationColors()
                         )
                     }
@@ -178,12 +180,12 @@ fun AccountScreen(
                             icon = {
                                 Icon(
                                     Icons.Default.AccountCircle,
-                                    contentDescription = "Account"
+                                    contentDescription = stringResource(R.string.account)
                                 )
                             },
                             label = {
                                 Text(
-                                    text = "Account",
+                                    text = stringResource(R.string.account),
                                     modifier = Modifier.offset(y = 3.dp)
                                 )
                             },
@@ -244,12 +246,12 @@ fun AccountScreen(
                             icon = {
                                 Icon(
                                     Icons.Default.AccountCircle,
-                                    contentDescription = "Account"
+                                    contentDescription = stringResource(R.string.account)
                                 )
                             },
                             label = {
                                 Text(
-                                    text = "Account",
+                                    text = stringResource(R.string.account),
                                     modifier = Modifier.offset(y = 3.dp)
                                 )
                             },
@@ -317,7 +319,7 @@ fun AccountScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(
-                                "Full Name",
+                                stringResource(R.string.qm_full_name),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = colorScheme.onSurface.copy(alpha = 0.65f)
                             )
@@ -343,7 +345,7 @@ fun AccountScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(
-                                "Email Address",
+                                stringResource(R.string.qm_email_address),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = colorScheme.onSurface.copy(alpha = 0.65f)
                             )
@@ -369,7 +371,7 @@ fun AccountScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(
-                                "Account Type",
+                                stringResource(R.string.qm_account_type),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = colorScheme.onSurface.copy(alpha = 0.65f)
                             )
@@ -398,7 +400,7 @@ fun AccountScreen(
             ) {
                 Icon(Icons.Default.Logout, null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Logout")
+                Text(stringResource(R.string.logout))
             }
 
             if (showLogoutDialog) {
@@ -407,10 +409,10 @@ fun AccountScreen(
                         showLogoutDialog = false
                     },
                     title = {
-                        Text("Confirm Logout")
+                        Text(stringResource(R.string.confirm_logout))
                     },
                     text = {
-                        Text("Are you sure you want to logout?")
+                        Text(stringResource(R.string.logout_confirmation))
                     },
                     confirmButton = {
                         TextButton(
@@ -419,7 +421,7 @@ fun AccountScreen(
                                 onLogoutClick()
                             }
                         ) {
-                            Text("Logout")
+                            Text(stringResource(R.string.logout))
                         }
                     },
                     dismissButton = {
@@ -428,7 +430,7 @@ fun AccountScreen(
                                 showLogoutDialog = false
                             }
                         ) {
-                            Text("Cancel")
+                            Text(stringResource(R.string.cancel))
                         }
                     },
                     containerColor = colorScheme.surface,

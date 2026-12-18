@@ -14,7 +14,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,15 +22,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.quizmaster.R
-import com.example.quizmaster.data.remote.QuizDto
+import com.example.quizmaster.model.Quiz
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InstructorQuizzesScreen(
-    quizzes: List<QuizDto>,
+    quizzes: List<Quiz>,
+    locallyPublishedQuizIds: Set<Int>,
     isLoading: Boolean,
-    onQuizClick: (QuizDto) -> Unit,
-    onManageQuestionsClick: (QuizDto) -> Unit,
+    onQuizClick: (Quiz) -> Unit,
+    onManageQuestionsClick: (Quiz) -> Unit,
     onBackClick: () -> Unit,
     onAddQuizClick: () -> Unit,
     onPublishQuiz: (Int) -> Unit,
@@ -43,11 +43,7 @@ fun InstructorQuizzesScreen(
 ) {
     val colorScheme = MaterialTheme.colorScheme
 
-    var locallyPublishedQuizIds by remember {
-        mutableStateOf<Set<Int>>(emptySet())
-    }
-
-    val isQuizPublished: (QuizDto) -> Boolean = { quiz ->
+    val isQuizPublished: (Quiz) -> Boolean = { quiz ->
         quiz.IsPublished || quiz.QuizId in locallyPublishedQuizIds
     }
 
@@ -117,7 +113,7 @@ fun InstructorQuizzesScreen(
                     selected = false,
                     onClick = onCoursesClick,
                     icon = { Text("▤", fontSize = 21.sp) },
-                    label = { Text("Courses") },
+                    label = { Text(stringResource(R.string.courses)) },
                     colors = instructorQuizzesNavigationColors()
                 )
 
@@ -125,7 +121,7 @@ fun InstructorQuizzesScreen(
                     selected = true,
                     onClick = {},
                     icon = { Text("▣", fontSize = 21.sp) },
-                    label = { Text("Quizzes") },
+                    label = { Text(stringResource(R.string.quizzes)) },
                     colors = instructorQuizzesNavigationColors()
                 )
 
@@ -143,12 +139,12 @@ fun InstructorQuizzesScreen(
                     icon = {
                         Icon(
                             Icons.Default.AccountCircle,
-                            contentDescription = "Account"
+                            contentDescription = stringResource(R.string.account)
                         )
                     },
                     label = {
                         Text(
-                            text = "Account",
+                            text = stringResource(R.string.account),
                             modifier = Modifier.offset(y = 3.dp)
                         )
                     },
@@ -184,7 +180,7 @@ fun InstructorQuizzesScreen(
                         Spacer(modifier = Modifier.height(6.dp))
 
                         Text(
-                            text = "Manage your quizzes, questions and publishing status.",
+                            text = stringResource(R.string.instructor_quizzes_subtitle),
                             style = MaterialTheme.typography.bodyMedium,
                             color = colorScheme.onSurfaceVariant
                         )
@@ -197,7 +193,7 @@ fun InstructorQuizzesScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         QuizStatCard(
-                            title = "Total Quizzes",
+                            title = stringResource(R.string.instructor_total_quizzes),
                             count = quizzes.size,
                             icon = {
                                 Icon(
@@ -210,7 +206,7 @@ fun InstructorQuizzesScreen(
                         )
 
                         QuizStatCard(
-                            title = "Published",
+                            title = stringResource(R.string.published),
                             count = publishedCount,
                             icon = {
                                 Icon(
@@ -223,7 +219,7 @@ fun InstructorQuizzesScreen(
                         )
 
                         QuizStatCard(
-                            title = "Drafts",
+                            title = stringResource(R.string.drafts),
                             count = draftCount,
                             icon = {
                                 Icon(
@@ -244,14 +240,14 @@ fun InstructorQuizzesScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Your Quizzes",
+                            text = stringResource(R.string.instructor_your_quizzes),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.onBackground
                         )
 
                         Text(
-                            text = "${quizzes.size} quizzes",
+                            text = stringResource(R.string.instructor_quizzes_count),
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onSurfaceVariant
                         )
@@ -307,7 +303,7 @@ fun InstructorQuizzesScreen(
                                 Spacer(modifier = Modifier.height(8.dp))
 
                                 Text(
-                                    text = "Create your first quiz and start testing your students.",
+                                    text = stringResource(R.string.instructor_quizzes_empty),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = colorScheme.onSurfaceVariant
                                 )
@@ -386,7 +382,7 @@ fun InstructorQuizzesScreen(
                                         Spacer(modifier = Modifier.height(4.dp))
 
                                         Text(
-                                            text = "Quiz #${quiz.QuizId}",
+                                            text = stringResource(R.string.quiz_number_format, quiz.QuizId),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = colorScheme.onSurfaceVariant
                                         )
@@ -472,9 +468,6 @@ fun InstructorQuizzesScreen(
                                 if (!isQuizPublished(quiz)) {
                                     Button(
                                         onClick = {
-                                            locallyPublishedQuizIds =
-                                                locallyPublishedQuizIds + quiz.QuizId
-
                                             onPublishQuiz(quiz.QuizId)
                                         },
                                         modifier = Modifier.fillMaxWidth(),

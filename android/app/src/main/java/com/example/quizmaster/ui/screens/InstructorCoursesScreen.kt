@@ -22,9 +22,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.quizmaster.R
 import com.example.quizmaster.data.remote.InstructorCourseDto
-
-private val CoursesBlue = Color(0xFF3159A8)
-private val CoursesGreen = Color(0xFF159B78)
+import com.example.quizmaster.ui.theme.CoursesBlue
+import com.example.quizmaster.ui.theme.CoursesGreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,7 +93,7 @@ fun InstructorCoursesScreen(
                     selected = false,
                     onClick = onQuizzesClick,
                     icon = { Text("▣", fontSize = 21.sp) },
-                    label = { Text("Quizzes") },
+                    label = { Text(stringResource(R.string.quizzes)) },
                     colors = instructorCoursesNavigationColors()
                 )
 
@@ -112,12 +111,12 @@ fun InstructorCoursesScreen(
                     icon = {
                         Icon(
                             Icons.Default.AccountCircle,
-                            contentDescription = "Account"
+                            contentDescription = stringResource(R.string.account)
                         )
                     },
                     label = {
                         Text(
-                            text = "Account",
+                            text = stringResource(R.string.account),
                             modifier = Modifier.offset(y = 3.dp)
                         )
                     },
@@ -233,7 +232,7 @@ fun InstructorCoursesScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(
-                                text = "Your Courses",
+                                text = stringResource(R.string.instructor_your_courses),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface
@@ -242,7 +241,7 @@ fun InstructorCoursesScreen(
                             Spacer(modifier = Modifier.height(3.dp))
 
                             Text(
-                                text = "Manage your classrooms and student access.",
+                                text = stringResource(R.string.instructor_courses_subtitle),
                                 fontSize = 11.sp,
                                 color = colorScheme.onSurfaceVariant
                             )
@@ -371,7 +370,7 @@ fun InstructorCoursesScreen(
 
                     item {
                         Text(
-                            text = "Your Classrooms",
+                            text = stringResource(R.string.instructor_classrooms),
                             fontSize = 19.sp,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.onBackground
@@ -438,7 +437,7 @@ fun InstructorCoursesScreen(
                                         Spacer(modifier = Modifier.height(4.dp))
 
                                         Text(
-                                            text = "Classroom",
+                                            text = stringResource(R.string.classroom),
                                             fontSize = 11.sp,
                                             color = colorScheme.onSurfaceVariant
                                         )
@@ -500,10 +499,17 @@ fun InstructorCoursesScreen(
 
                                         Surface(
                                             shape = RoundedCornerShape(8.dp),
-                                            color = CoursesGreen.copy(alpha = 0.12f)
+                                            color = if (course.IsActive) {
+                                                CoursesGreen.copy(alpha = 0.12f)
+                                            } else {
+                                                colorScheme.errorContainer
+                                            }
                                         ) {
                                             Text(
-                                                text = "ACTIVE",
+                                                text = stringResource(
+                                                    if (course.IsActive) R.string.active
+                                                    else R.string.disabled
+                                                ),
                                                 modifier = Modifier.padding(
                                                     horizontal = 9.dp,
                                                     vertical = 6.dp

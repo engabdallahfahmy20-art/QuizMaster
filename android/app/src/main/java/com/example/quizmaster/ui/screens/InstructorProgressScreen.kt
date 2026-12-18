@@ -33,10 +33,9 @@ import androidx.compose.ui.res.stringResource
 import com.example.quizmaster.R
 import com.example.quizmaster.data.remote.CourseProgressResponse
 import com.example.quizmaster.data.remote.CourseProgressStudentDto
-
-private val Blue = Color(0xFF2563EB)
-private val Green = Color(0xFF16A34A)
-private val Orange = Color(0xFFF59E0B)
+import com.example.quizmaster.ui.theme.InstructorProgressBlue
+import com.example.quizmaster.ui.theme.Green
+import com.example.quizmaster.ui.theme.Orange
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,13 +43,15 @@ fun InstructorProgressScreen(
     progress: CourseProgressResponse?,
     isLoading: Boolean,
     errorMessage: String,
+    searchQuery: String,
+    selectedFilter: String,
+    filteredStudents: List<CourseProgressStudentDto>,
+    onSearchQueryChange: (String) -> Unit,
+    onFilterChange: (String) -> Unit,
     onRefresh: () -> Unit,
     onBackClick: () -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
-
-    var searchQuery by remember { mutableStateOf("") }
-    var selectedFilter by remember { mutableStateOf("All") }
 
     Scaffold(
         containerColor = colorScheme.background,
@@ -146,24 +147,6 @@ fun InstructorProgressScreen(
                     0f
                 }
 
-                val filteredStudents = progress.students.filter { student ->
-                    val matchesSearch = student.StudentName.contains(
-                        searchQuery.trim(),
-                        ignoreCase = true
-                    )
-
-                    val matchesFilter = when (selectedFilter) {
-                        "Submitted" -> student.HasSubmitted == 1
-                        "In Progress" ->
-                            student.HasStarted == 1 && student.HasSubmitted != 1
-                        "Not Started" ->
-                            student.HasStarted != 1 && student.HasSubmitted != 1
-                        else -> true
-                    }
-
-                    matchesSearch && matchesFilter
-                }
-
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
@@ -199,7 +182,7 @@ fun InstructorProgressScreen(
                                         Icon(
                                             Icons.Default.Groups,
                                             contentDescription = null,
-                                            tint = Blue
+                                            tint = InstructorProgressBlue
                                         )
                                     },
                                     modifier = Modifier.weight(1f)
@@ -237,13 +220,13 @@ fun InstructorProgressScreen(
                                 )
 
                                 AnimatedStatCard(
-                                    title = "In Progress",
+                                    title = stringResource(R.string.qm_in_progress),
                                     value = inProgress,
                                     icon = {
                                         Icon(
                                             Icons.Default.Schedule,
                                             contentDescription = null,
-                                            tint = Blue
+                                            tint = InstructorProgressBlue
                                         )
                                     },
                                     modifier = Modifier.weight(1f)
@@ -276,7 +259,7 @@ fun InstructorProgressScreen(
 
                             StudentSearchField(
                                 value = searchQuery,
-                                onValueChange = { searchQuery = it }
+                                onValueChange = onSearchQueryChange
                             )
 
                             Row(
@@ -291,15 +274,14 @@ fun InstructorProgressScreen(
                                 ).forEach { filter ->
                                     FilterChip(
                                         selected = selectedFilter == filter,
-                                        onClick = { selectedFilter = filter },
+                                        onClick = { onFilterChange(filter) },
                                         label = {
                                             Text(
                                                 when (filter) {
-                                                    "All" -> "All"
-                                                    "Submitted" ->
-                                                        stringResource(R.string.submitted)
-                                                    "Not Started" ->
-                                                        stringResource(R.string.not_started)
+                                                    "All" -> stringResource(R.string.qm_filter_all)
+                                                    "Submitted" -> stringResource(R.string.submitted)
+                                                    "In Progress" -> stringResource(R.string.qm_in_progress)
+                                                    "Not Started" -> stringResource(R.string.not_started)
                                                     else -> filter
                                                 },
                                                 fontSize = 11.sp
@@ -329,7 +311,7 @@ fun InstructorProgressScreen(
                                     if (progress.students.isEmpty()) {
                                         stringResource(R.string.no_students_enrolled)
                                     } else {
-                                        "No students found"
+                                        stringResource(R.string.qm_no_students_found)
                                     },
                                     color = colorScheme.onSurfaceVariant
                                 )
@@ -373,7 +355,7 @@ private fun DashboardHeader(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
-                "INSTRUCTOR DASHBOARD",
+                stringResource(R.string.qm_instructor_dashboard),
                 color = Color(0xFFBFDBFE),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
@@ -399,7 +381,7 @@ private fun DashboardHeader(
                 )
 
                 Text(
-                    "$enrolled Students Enrolled",
+                    stringResource(R.string.enrolled_students_count, enrolled),
                     color = Color(0xFFDBEAFE),
                     fontSize = 13.sp
                 )
@@ -502,7 +484,7 @@ private fun CompletionCard(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
-                "Course Participation",
+                stringResource(R.string.qm_course_participation),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = colorScheme.onSurface
@@ -536,7 +518,7 @@ private fun CompletionCard(
                         )
 
                         Text(
-                            "Completed",
+                            stringResource(R.string.qm_completed),
                             fontSize = 10.sp,
                             color = colorScheme.onSurfaceVariant
                         )
@@ -547,9 +529,9 @@ private fun CompletionCard(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    LegendRow("Submitted", submitted, Green)
-                    LegendRow("In Progress", inProgress, Blue)
-                    LegendRow("Not Started", notStarted, Orange)
+                    LegendRow(stringResource(R.string.submitted), submitted, Green)
+                    LegendRow(stringResource(R.string.qm_in_progress), inProgress, InstructorProgressBlue)
+                    LegendRow(stringResource(R.string.not_started), notStarted, Orange)
                 }
             }
 
@@ -558,14 +540,14 @@ private fun CompletionCard(
             )
 
             ProgressBarRow(
-                label = "Started",
+                label = stringResource(R.string.started),
                 count = started,
                 total = enrolled,
-                color = Blue
+                color = InstructorProgressBlue
             )
 
             ProgressBarRow(
-                label = "Submitted",
+                label = stringResource(R.string.submitted),
                 count = submitted,
                 total = enrolled,
                 color = Green
@@ -676,7 +658,7 @@ private fun StudentSearchField(
         modifier = Modifier.fillMaxWidth(),
         placeholder = {
             Text(
-                "Search students...",
+                stringResource(R.string.qm_search_students),
                 color = colorScheme.onSurfaceVariant
             )
         },
@@ -692,7 +674,7 @@ private fun StudentSearchField(
                 IconButton(onClick = { onValueChange("") }) {
                     Icon(
                         Icons.Default.Close,
-                        contentDescription = "Clear search",
+                        contentDescription = stringResource(R.string.qm_clear_search),
                         tint = colorScheme.onSurfaceVariant
                     )
                 }
@@ -722,14 +704,14 @@ private fun StudentProgressCard(
     val isStarted = student.HasStarted == 1
 
     val status = when {
-        isSubmitted -> "Submitted"
-        isStarted -> "In Progress"
-        else -> "Not Started"
+        isSubmitted -> stringResource(R.string.submitted)
+        isStarted -> stringResource(R.string.qm_in_progress)
+        else -> stringResource(R.string.not_started)
     }
 
     val statusColor = when {
         isSubmitted -> Green
-        isStarted -> Blue
+        isStarted -> InstructorProgressBlue
         else -> Orange
     }
 

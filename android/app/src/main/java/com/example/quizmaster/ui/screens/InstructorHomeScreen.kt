@@ -19,15 +19,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import com.example.quizmaster.R
-
-private val InstructorBlue = Color(0xFF3159A8)
-private val InstructorGreen = Color(0xFF159B78)
-private val InstructorPurple = Color(0xFF8056C7)
-private val InstructorOrange = Color(0xFFD9942B)
+import com.example.quizmaster.ui.theme.InstructorBlue
+import com.example.quizmaster.ui.theme.InstructorGreen
+import com.example.quizmaster.ui.theme.InstructorPurple
+import com.example.quizmaster.ui.theme.InstructorOrange
 
 @Composable
 fun InstructorHomeScreen(
-    instructorName: String = "Instructor",
+    instructorName: String = "",
     coursesCount: Int = 0,
     publishedQuizzesCount: Int = 0,
     onCoursesClick: () -> Unit = {},
@@ -38,6 +37,9 @@ fun InstructorHomeScreen(
     onAccountClick: () -> Unit = {}
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val displayInstructorName = instructorName.ifBlank {
+        stringResource(R.string.qm_role_instructor)
+    }
 
     Scaffold(
         containerColor = colorScheme.background,
@@ -124,12 +126,12 @@ fun InstructorHomeScreen(
                     icon = {
                         Icon(
                             Icons.Default.AccountCircle,
-                            contentDescription = "Account"
+                            contentDescription = stringResource(R.string.account)
                         )
                     },
                     label = {
                         Text(
-                            text = "Account",
+                            text = stringResource(R.string.account),
                             modifier = Modifier.offset(y = 3.dp)
                         )
                     },
@@ -164,7 +166,7 @@ fun InstructorHomeScreen(
                     Text(
                         text = stringResource(
                             R.string.hello_instructor,
-                            instructorName
+                            displayInstructorName
                         ),
                         fontSize = 25.sp,
                         fontWeight = FontWeight.Bold,
@@ -194,7 +196,7 @@ fun InstructorHomeScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = instructorName
+                            text = displayInstructorName
                                 .trim()
                                 .take(1)
                                 .uppercase()
@@ -230,7 +232,7 @@ fun InstructorHomeScreen(
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Text(
-                            text = "INSTRUCTOR DASHBOARD",
+                            text = stringResource(R.string.instructor_dashboard_label),
                             modifier = Modifier.padding(
                                 horizontal = 12.dp,
                                 vertical = 7.dp
@@ -303,7 +305,7 @@ fun InstructorHomeScreen(
             Spacer(modifier = Modifier.height(5.dp))
 
             Text(
-                text = "A quick overview of your teaching activity.",
+                text = stringResource(R.string.instructor_home_subtitle),
                 fontSize = 12.sp,
                 color = colorScheme.onSurfaceVariant
             )
@@ -344,7 +346,7 @@ fun InstructorHomeScreen(
             Spacer(modifier = Modifier.height(5.dp))
 
             Text(
-                text = "Everything you need to manage your classroom.",
+                text = stringResource(R.string.instructor_home_description),
                 fontSize = 12.sp,
                 color = colorScheme.onSurfaceVariant
             )

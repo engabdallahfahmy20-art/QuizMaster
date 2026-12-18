@@ -1,6 +1,10 @@
 
 package com.example.quizmaster.ui.screens
 
+import androidx.compose.ui.res.stringResource
+
+import com.example.quizmaster.R
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -27,20 +31,19 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.quizmaster.data.remote.AdminInstructorDto
+import com.example.quizmaster.model.Instructor
 import com.example.quizmaster.data.remote.AdminDashboardStatsDto
 import com.example.quizmaster.data.remote.AdminActivityDto
 import kotlinx.coroutines.launch
-
-private val AdminPurple = Color(0xFF7C3AED)
-private val AdminTeal = Color(0xFF0F766E)
-private val AdminOrange = Color(0xFFD97706)
+import com.example.quizmaster.ui.theme.AdminPurple
+import com.example.quizmaster.ui.theme.AdminTeal
+import com.example.quizmaster.ui.theme.AdminOrange
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminHomeScreen(
     adminName: String,
-    instructors: List<AdminInstructorDto>,
+    instructors: List<Instructor>,
     isLoading: Boolean,
     message: String,
     onLoadInstructors: () -> Unit,
@@ -51,6 +54,8 @@ fun AdminHomeScreen(
     onManageCoursesClick: () -> Unit,
     dashboardStats: AdminDashboardStatsDto? = null,
     onLoadDashboard: () -> Unit = {},
+    dashboardLoading: Boolean = false,
+    dashboardMessage: String = "",
     recentActivities: List<AdminActivityDto> = emptyList(),
     onNotificationsClick: () -> Unit,
     onAccountClick: () -> Unit,
@@ -104,7 +109,7 @@ fun AdminHomeScreen(
                             color = colorScheme.onSurface
                         )
                         Text(
-                            "ADMINISTRATION",
+                            stringResource(R.string.admin_administration),
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.5.sp,
@@ -118,7 +123,7 @@ fun AdminHomeScreen(
                 Spacer(Modifier.height(14.dp))
 
                 Text(
-                    "MAIN MENU",
+                    stringResource(R.string.admin_main_menu),
                     modifier = Modifier.padding(
                         horizontal = 22.dp,
                         vertical = 8.dp
@@ -152,7 +157,13 @@ fun AdminHomeScreen(
                         },
                         label = {
                             Text(
-                                item,
+                                when (item) {
+                                    "Dashboard" -> stringResource(R.string.dashboard)
+                                    "Instructor Management" -> stringResource(R.string.instructor_management)
+                                    "Student Management" -> stringResource(R.string.student_management)
+                                    "Course Management" -> stringResource(R.string.course_management)
+                                    else -> stringResource(R.string.settings)
+                                },
                                 fontWeight = if (selectedSection == item) {
                                     FontWeight.Bold
                                 } else {
@@ -200,7 +211,7 @@ fun AdminHomeScreen(
                 HorizontalDivider(color = colorScheme.outlineVariant)
 
                 Text(
-                    "QuizMaster Administration",
+                    stringResource(R.string.admin_brand_subtitle),
                     modifier = Modifier.padding(20.dp),
                     fontSize = 10.sp,
                     color = colorScheme.onSurfaceVariant
@@ -217,13 +228,17 @@ fun AdminHomeScreen(
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
-                                selectedSection,
+                                when (selectedSection) {
+                                    "Dashboard" -> stringResource(R.string.dashboard)
+                                    "Instructor Management" -> stringResource(R.string.instructor_management)
+                                    else -> selectedSection
+                                },
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface
                             )
                             Text(
-                                "QuizMaster Administration",
+                                stringResource(R.string.admin_brand_subtitle),
                                 fontSize = 10.sp,
                                 color = colorScheme.onSurfaceVariant
                             )
@@ -237,7 +252,7 @@ fun AdminHomeScreen(
                         ) {
                             Icon(
                                 Icons.Default.Menu,
-                                contentDescription = "Open menu",
+                                contentDescription = stringResource(R.string.open_menu),
                                 tint = colorScheme.primary
                             )
                         }
@@ -260,9 +275,9 @@ fun AdminHomeScreen(
                             onLoadInstructors()
                         },
                         icon = {
-                            Icon(Icons.Default.Home, contentDescription = "Home")
+                            Icon(Icons.Default.Home, contentDescription = stringResource(R.string.home))
                         },
-                        label = { Text("Home") },
+                        label = { Text(stringResource(R.string.home)) },
                         colors = adminNavigationColors()
                     )
 
@@ -272,10 +287,10 @@ fun AdminHomeScreen(
                         icon = {
                             Icon(
                                 Icons.Default.Notifications,
-                                contentDescription = "Notifications"
+                                contentDescription = stringResource(R.string.notifications)
                             )
                         },
-                        label = { Text("Notifications") },
+                        label = { Text(stringResource(R.string.notifications)) },
                         colors = adminNavigationColors()
                     )
 
@@ -283,9 +298,9 @@ fun AdminHomeScreen(
                         selected = false,
                         onClick = onSettingsClick,
                         icon = {
-                            Icon(Icons.Default.Settings, contentDescription = "Settings")
+                            Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings))
                         },
-                        label = { Text("Settings") },
+                        label = { Text(stringResource(R.string.settings)) },
                         colors = adminNavigationColors()
                     )
 
@@ -295,10 +310,10 @@ fun AdminHomeScreen(
                         icon = {
                             Icon(
                                 Icons.Default.AccountCircle,
-                                contentDescription = "Account"
+                                contentDescription = stringResource(R.string.account)
                             )
                         },
-                        label = { Text("Account") },
+                        label = { Text(stringResource(R.string.account)) },
                         colors = adminNavigationColors()
                     )
                 }
@@ -344,7 +359,7 @@ fun AdminHomeScreen(
                                         verticalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         Text(
-                                            "QUIZMASTER • ADMIN",
+                                            stringResource(R.string.admin_brand_tag),
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold,
                                             letterSpacing = 1.5.sp,
@@ -352,7 +367,7 @@ fun AdminHomeScreen(
                                         )
 
                                         Text(
-                                            "Welcome back,",
+                                            stringResource(R.string.admin_welcome_back),
                                             fontSize = 14.sp,
                                             color = colorScheme.onPrimary.copy(alpha = 0.75f)
                                         )
@@ -395,7 +410,7 @@ fun AdminHomeScreen(
                                         verticalArrangement = Arrangement.spacedBy(5.dp)
                                     ) {
                                         Text(
-                                            "PLATFORM SUCCESS RATE",
+                                            stringResource(R.string.admin_platform_success_rate),
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold,
                                             letterSpacing = 1.sp,
@@ -412,7 +427,7 @@ fun AdminHomeScreen(
                                         )
 
                                         Text(
-                                            "Overall platform performance",
+                                            stringResource(R.string.admin_overall_performance),
                                             fontSize = 10.sp,
                                             color = colorScheme.onPrimary.copy(alpha = 0.7f)
                                         )
@@ -436,8 +451,8 @@ fun AdminHomeScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 SectionHeader(
-                                    "Platform Overview",
-                                    "Your platform at a glance"
+                                    stringResource(R.string.admin_platform_overview),
+                                    stringResource(R.string.admin_platform_glance)
                                 )
 
                                 Surface(
@@ -455,7 +470,7 @@ fun AdminHomeScreen(
                                     ) {
                                         Icon(
                                             Icons.Default.Refresh,
-                                            contentDescription = "Refresh statistics",
+                                            contentDescription = stringResource(R.string.refresh_statistics),
                                             tint = colorScheme.primary,
                                             modifier = Modifier.size(19.dp)
                                         )
@@ -470,7 +485,7 @@ fun AdminHomeScreen(
                                 DashboardStatCard(
                                     modifier = Modifier.weight(1f),
                                     icon = Icons.Default.Groups,
-                                    title = "Students",
+                                    title = stringResource(R.string.students),
                                     value = dashboardStats?.totalStudents?.toString() ?: "—",
                                     accent = colorScheme.primary
                                 )
@@ -478,7 +493,7 @@ fun AdminHomeScreen(
                                 DashboardStatCard(
                                     modifier = Modifier.weight(1f),
                                     icon = Icons.Default.Quiz,
-                                    title = "Quizzes",
+                                    title = stringResource(R.string.quizzes),
                                     value = dashboardStats?.totalQuizzes?.toString() ?: "—",
                                     accent = AdminPurple
                                 )
@@ -491,7 +506,7 @@ fun AdminHomeScreen(
                                 DashboardStatCard(
                                     modifier = Modifier.weight(1f),
                                     icon = Icons.Default.People,
-                                    title = "Instructors",
+                                    title = stringResource(R.string.instructors),
                                     value = if (isLoading && instructors.isEmpty()) {
                                         "—"
                                     } else {
@@ -503,7 +518,7 @@ fun AdminHomeScreen(
                                 DashboardStatCard(
                                     modifier = Modifier.weight(1f),
                                     icon = Icons.Default.TrendingUp,
-                                    title = "Success Rate",
+                                    title = stringResource(R.string.success_rate),
                                     value = dashboardStats?.let {
                                         formatSuccessRate(it.averageSuccessRate)
                                     } ?: "—",
@@ -528,14 +543,25 @@ fun AdminHomeScreen(
 
                                     Text(
                                         if (isLoading) {
-                                            "Updating platform statistics..."
+                                            stringResource(R.string.admin_updating_statistics)
                                         } else {
-                                            "Statistics unavailable"
+                                            stringResource(R.string.admin_statistics_unavailable)
                                         },
                                         fontSize = 10.sp,
                                         color = colorScheme.onSurfaceVariant
                                     )
                                 }
+                            }
+                            if (dashboardLoading) {
+                                CircularProgressIndicator()
+                            }
+
+                            if (dashboardMessage.isNotBlank()) {
+                                Text(
+                                    text = dashboardMessage,
+                                    color = MaterialTheme.colorScheme.error,
+                                    fontSize = 12.sp
+                                )
                             }
                         }
 
@@ -545,8 +571,8 @@ fun AdminHomeScreen(
                             verticalArrangement = Arrangement.spacedBy(11.dp)
                         ) {
                             SectionHeader(
-                                "Reports & Analytics",
-                                "Insights and downloadable reports"
+                                stringResource(R.string.admin_reports_analytics),
+                                stringResource(R.string.admin_reports_description)
                             )
 
                             Card(
@@ -587,20 +613,20 @@ fun AdminHomeScreen(
                                         verticalArrangement = Arrangement.spacedBy(5.dp)
                                     ) {
                                         Text(
-                                            "Reports Center",
+                                            stringResource(R.string.admin_reports_center),
                                             fontSize = 15.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = colorScheme.onSurface
                                         )
 
                                         Text(
-                                            "Students, performance, courses and quizzes",
+                                            stringResource(R.string.admin_reports_scope),
                                             fontSize = 10.sp,
                                             color = colorScheme.onSurfaceVariant
                                         )
 
                                         Text(
-                                            "Excel & PDF Reports",
+                                            stringResource(R.string.admin_excel_pdf_reports),
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = colorScheme.primary
@@ -609,7 +635,7 @@ fun AdminHomeScreen(
 
                                     Icon(
                                         Icons.Default.ArrowForward,
-                                        contentDescription = "Open reports",
+                                        contentDescription = stringResource(R.string.admin_open_reports),
                                         tint = colorScheme.primary
                                     )
                                 }
@@ -641,14 +667,14 @@ fun AdminHomeScreen(
                                         verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Text(
-                                            "Recent Activities",
+                                            stringResource(R.string.admin_recent_activities),
                                             fontSize = 17.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = colorScheme.onSurface
                                         )
 
                                         Text(
-                                            "Latest platform updates",
+                                            stringResource(R.string.admin_latest_updates),
                                             fontSize = 10.sp,
                                             color = colorScheme.onSurfaceVariant
                                         )
@@ -659,7 +685,7 @@ fun AdminHomeScreen(
                                         color = colorScheme.secondaryContainer
                                     ) {
                                         Text(
-                                            "${recentActivities.size} activities",
+                                            stringResource(R.string.admin_activities_count, recentActivities.size),
                                             modifier = Modifier.padding(
                                                 horizontal = 9.dp,
                                                 vertical = 6.dp
@@ -692,7 +718,7 @@ fun AdminHomeScreen(
                                             )
 
                                             Text(
-                                                "No recent activities yet",
+                                                stringResource(R.string.admin_no_recent_activities),
                                                 fontSize = 12.sp,
                                                 color = colorScheme.onSurfaceVariant
                                             )
@@ -780,7 +806,7 @@ fun AdminHomeScreen(
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text(
-                                        "View All Activities",
+                                        stringResource(R.string.admin_view_all_activities),
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = colorScheme.primary
@@ -822,7 +848,7 @@ fun AdminHomeScreen(
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Text(
-                                    "Instructor Management",
+                                    stringResource(R.string.instructor_management),
                                     fontSize = 20.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = colorScheme.onSurface
@@ -831,7 +857,7 @@ fun AdminHomeScreen(
                                 Spacer(Modifier.height(4.dp))
 
                                 Text(
-                                    "Manage instructor accounts and access",
+                                    stringResource(R.string.admin_manage_instructors_description),
                                     fontSize = 12.sp,
                                     color = colorScheme.onSurfaceVariant
                                 )
@@ -848,7 +874,7 @@ fun AdminHomeScreen(
                                 ) {
                                     Icon(
                                         Icons.Default.Refresh,
-                                        contentDescription = "Refresh",
+                                        contentDescription = stringResource(R.string.refresh),
                                         tint = colorScheme.primary
                                     )
                                 }
@@ -894,7 +920,7 @@ fun AdminHomeScreen(
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Text(
-                                        "Registered Instructors",
+                                        stringResource(R.string.admin_registered_instructors),
                                         fontSize = 12.sp,
                                         color = colorScheme.onSurfaceVariant
                                     )
@@ -914,7 +940,7 @@ fun AdminHomeScreen(
                                     color = colorScheme.secondaryContainer
                                 ) {
                                     Text(
-                                        "INSTRUCTORS",
+                                        stringResource(R.string.instructors).uppercase(),
                                         modifier = Modifier.padding(
                                             horizontal = 9.dp,
                                             vertical = 7.dp
@@ -953,7 +979,7 @@ fun AdminHomeScreen(
                             Spacer(Modifier.width(9.dp))
 
                             Text(
-                                "Add New Instructor",
+                                stringResource(R.string.admin_add_new_instructor),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -990,7 +1016,7 @@ fun AdminHomeScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                "All Instructors",
+                                stringResource(R.string.admin_all_instructors),
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface,
@@ -998,7 +1024,7 @@ fun AdminHomeScreen(
                             )
 
                             Text(
-                                "${instructors.size} accounts",
+                                stringResource(R.string.admin_accounts_count, instructors.size),
                                 fontSize = 11.sp,
                                 color = colorScheme.onSurfaceVariant
                             )
@@ -1025,7 +1051,7 @@ fun AdminHomeScreen(
                                         Spacer(Modifier.height(12.dp))
 
                                         Text(
-                                            "Loading instructors...",
+                                            stringResource(R.string.admin_loading_instructors),
                                             color = colorScheme.onSurfaceVariant,
                                             fontSize = 12.sp
                                         )
@@ -1064,7 +1090,7 @@ fun AdminHomeScreen(
                                             Spacer(Modifier.height(12.dp))
 
                                             Text(
-                                                "No Instructors Found",
+                                                stringResource(R.string.admin_no_instructors_found),
                                                 fontSize = 16.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = colorScheme.onSurface
@@ -1073,7 +1099,7 @@ fun AdminHomeScreen(
                                             Spacer(Modifier.height(5.dp))
 
                                             Text(
-                                                "Add a new instructor to get started.",
+                                                stringResource(R.string.admin_add_instructor_to_start),
                                                 fontSize = 12.sp,
                                                 color = colorScheme.onSurfaceVariant
                                             )
@@ -1114,7 +1140,7 @@ fun AdminHomeScreen(
 
 @Composable
 private fun InstructorManagementCard(
-    instructor: AdminInstructorDto,
+    instructor: Instructor,
     onToggleStatus: (Int, Boolean) -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
@@ -1175,7 +1201,7 @@ private fun InstructorManagementCard(
                     )
 
                     Text(
-                        "Instructor ID: ${instructor.UserId}",
+                        stringResource(R.string.admin_instructor_id, instructor.UserId),
                         fontSize = 10.sp,
                         color = colorScheme.primary
                     )
@@ -1190,7 +1216,7 @@ private fun InstructorManagementCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 StatusChip(
-                    text = if (instructor.IsActive) "Active" else "Disabled",
+                    text = if (instructor.IsActive) stringResource(R.string.active) else stringResource(R.string.disabled),
                     color = if (instructor.IsActive) {
                         colorScheme.onTertiaryContainer
                     } else {
@@ -1205,9 +1231,9 @@ private fun InstructorManagementCard(
 
                 StatusChip(
                     text = if (instructor.IsApproved) {
-                        "Approved"
+                        stringResource(R.string.approved)
                     } else {
-                        "Pending Approval"
+                        stringResource(R.string.pending_approval)
                     },
                     color = if (instructor.IsApproved) {
                         colorScheme.onTertiaryContainer
@@ -1236,9 +1262,9 @@ private fun InstructorManagementCard(
                 ) {
                     Text(
                         if (instructor.IsActive) {
-                            "Disable Account"
+                            stringResource(R.string.disable_account)
                         } else {
-                            "Activate Account"
+                            stringResource(R.string.activate_account)
                         },
                         color = if (instructor.IsActive) {
                             colorScheme.error
@@ -1322,7 +1348,7 @@ private fun SuccessRateRing(
             )
 
             Text(
-                "SUCCESS",
+                stringResource(R.string.success).uppercase(),
                 fontSize = 8.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp,

@@ -14,6 +14,8 @@ const adminRoutes = require("./routes/admin");
 
 const authenticateToken = require("./middleware/auth");
 
+const { finalizeExpiredAttempts } = require("./services/attemptFinalizer");
+
 const app = express();
 
 // Middleware
@@ -87,7 +89,90 @@ app.use((error, req, res, next) => {
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(`Server is running on port ${PORT}`);
-  console.log("Accepting connections on all network interfaces");
+let server = null;
+let finalizerInterval = null;
+let isFinalizing = false;
+let isShuttingDown = false;
+
+// Run expired-attempt finalization
+async function runFinalizer() {
+  if (isFinalizing || isShuttingDown) {
+    return;
+  }
+
+  isFinalizing = true;
+
+  try {
+    const finalizedCount = await finalizeExpiredAttempts(25);
+
+    if (finalizedCount > 0) {
+      console.log(
+        `Auto finalizer: ${finalizedCount} expired attempt(s) finalized.`,
+      );
+    }
+  } catch (error) {
+    console.error("Auto finalizer error:", error.message);
+  } finally {
+    isFinalizing = false;
+  }
+}
+
+// Start server only after database connection succeeds
+async function startServer() {
+  try {
+    await poolPromise;
+
+    server = app.listen(PORT, "0.0.0.0", () => {
+      console.log(`Server is running on port ${PORT}`);
+      console.log("Accepting connections on all network interfaces");
+    });
+
+    // Run once immediately
+    runFinalizer();
+
+    // Then check every 5 seconds
+    finalizerInterval = setInterval(() => {
+      runFinalizer();
+    }, 5000);
+
+    console.log("Attempt finalizer worker started.");
+  } catch (error) {
+    console.error("Server startup failed:", error.message);
+
+    process.exit(1);
+  }
+}
+
+// Graceful shutdown
+async function shutdown(signal) {
+  if (isShuttingDown) {
+    return;
+  }
+
+  isShuttingDown = true;
+
+  console.log(`${signal} received. Shutting down...`);
+
+  if (finalizerInterval) {
+    clearInterval(finalizerInterval);
+  }
+
+  if (server) {
+    server.close(() => {
+      console.log("HTTP server closed.");
+      process.exit(0);
+    });
+  } else {
+    process.exit(0);
+  }
+}
+
+process.on("SIGINT", () => {
+  shutdown("SIGINT");
 });
+
+process.on("SIGTERM", () => {
+  shutdown("SIGTERM");
+});
+
+startServer();

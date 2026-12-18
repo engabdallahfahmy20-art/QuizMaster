@@ -117,7 +117,7 @@ fun InstructorCourseDetailsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "Course Information",
+                    text = stringResource(R.string.course_information),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = colorScheme.onBackground
@@ -288,14 +288,16 @@ fun InstructorCourseDetailsScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(
-                                text = "Quizzes",
+                                text = stringResource(R.string.quizzes),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface
                             )
 
                             Text(
-                                text = "Create and manage course quizzes",
+                                text = stringResource(
+                                    R.string.course_quizzes_description
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colorScheme.onSurfaceVariant
                             )
@@ -306,14 +308,11 @@ fun InstructorCourseDetailsScreen(
 
                     Button(
                         onClick = onManageQuizzes,
+                        enabled = course.IsActive,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(54.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colorScheme.primary,
-                            contentColor = colorScheme.onPrimary
-                        )
+                        shape = RoundedCornerShape(14.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Quiz,
@@ -325,6 +324,17 @@ fun InstructorCourseDetailsScreen(
                         Text(
                             text = stringResource(R.string.manage_quizzes_button),
                             fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    if (!course.IsActive) {
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Text(
+                            text = stringResource(R.string.course_inactive_message),
+                            color = colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium
                         )
                     }
                 }

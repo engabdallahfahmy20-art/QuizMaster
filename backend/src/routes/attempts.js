@@ -108,6 +108,7 @@ router.post("/start", async (req, res) => {
       .input("StudentId", sql.Int, req.user.userId).query(`
         SELECT
           Q.QuizId,
+          Q.DurationMinutes,
           Q.AllowMultipleAttempts,
           ISNULL((
             SELECT SUM(QU.Points)
@@ -147,7 +148,7 @@ router.post("/start", async (req, res) => {
       transaction = null;
 
       return res.status(400).json({
-        message: "Quiz has no questions",
+        message: "Quiz has no questions or valid points",
       });
     }
 
@@ -174,6 +175,11 @@ router.post("/start", async (req, res) => {
               AND GradingStatus = 'Pending'
             THEN 1 ELSE 0
           END) AS HasPending,
+
+          MAX(CASE
+            WHEN IsViolation = 1
+            THEN 1 ELSE 0
+          END) AS HasViolation,
 
           MAX(CASE
             WHEN IsSubmitted = 0 THEN AttemptId
@@ -211,12 +217,52 @@ router.post("/start", async (req, res) => {
     if (previous.ActiveAttemptId !== null) {
       const activeAttemptId = previous.ActiveAttemptId;
 
+      const deadlineResult = await new sql.Request(transaction).input(
+        "AttemptId",
+        sql.Int,
+        activeAttemptId,
+      ).query(`
+          SELECT
+            A.StartedAt,
+            DATEADD(
+              MINUTE,
+              Q.DurationMinutes,
+              A.StartedAt
+            ) AS Deadline,
+            CASE
+              WHEN GETDATE() >= DATEADD(
+                MINUTE,
+                Q.DurationMinutes,
+                A.StartedAt
+              )
+              THEN 1
+              ELSE 0
+            END AS IsExpired
+          FROM Attempts A
+          INNER JOIN Quizzes Q ON Q.QuizId = A.QuizId
+          WHERE A.AttemptId = @AttemptId
+        `);
+
+      const active = deadlineResult.recordset[0];
+
       await transaction.commit();
       transaction = null;
+
+      if (active.IsExpired === 1) {
+        return res.status(409).json({
+          message: "Quiz time has expired",
+          status: "Expired",
+          attemptId: activeAttemptId,
+          startedAt: active.StartedAt,
+          deadline: active.Deadline,
+        });
+      }
 
       return res.status(200).json({
         message: "Continuing existing attempt",
         attemptId: activeAttemptId,
+        startedAt: active.StartedAt,
+        deadline: active.Deadline,
       });
     }
 
@@ -239,7 +285,9 @@ router.post("/start", async (req, res) => {
           StartedAt,
           IsSubmitted
         )
-        OUTPUT INSERTED.AttemptId
+        OUTPUT
+          INSERTED.AttemptId,
+          INSERTED.StartedAt
         VALUES (
           @QuizId,
           @StudentId,
@@ -249,6 +297,24 @@ router.post("/start", async (req, res) => {
       `);
 
     const attemptId = result.recordset[0].AttemptId;
+    const startedAt = result.recordset[0].StartedAt;
+
+    const deadlineResult = await new sql.Request(transaction).input(
+      "AttemptId",
+      sql.Int,
+      attemptId,
+    ).query(`
+        SELECT DATEADD(
+          MINUTE,
+          Q.DurationMinutes,
+          A.StartedAt
+        ) AS Deadline
+        FROM Attempts A
+        INNER JOIN Quizzes Q ON Q.QuizId = A.QuizId
+        WHERE A.AttemptId = @AttemptId
+      `);
+
+    const deadline = deadlineResult.recordset[0].Deadline;
 
     await transaction.commit();
     transaction = null;
@@ -256,6 +322,8 @@ router.post("/start", async (req, res) => {
     return res.status(201).json({
       message: "Attempt started",
       attemptId,
+      startedAt,
+      deadline,
     });
   } catch (error) {
     if (transaction) {
@@ -275,37 +343,124 @@ router.post("/start", async (req, res) => {
 });
 
 // ============================================
-// POST /:attemptId/submit
-// Submit answers and calculate objective score
+// POST /:attemptId/violation
+// Terminate attempt due to anti-cheating violation
 // ============================================
 
-router.post("/:attemptId/submit", async (req, res) => {
+router.post("/:attemptId/violation", async (req, res) => {
   let transaction;
 
   try {
     if (!req.user || req.user.role !== "Student") {
       return res.status(403).json({
-        message: "Only students can submit quizzes",
+        message: "Only students can report quiz violations",
       });
     }
 
     const attemptId = Number(req.params.attemptId);
-    const { answers } = req.body;
+    const reason = req.body.reason;
 
-    if (!validId(attemptId) || !Array.isArray(answers)) {
+    const allowedReasons = ["APP_BACKGROUND", "APP_CLOSED"];
+
+    if (!validId(attemptId) || !allowedReasons.includes(reason)) {
       return res.status(400).json({
-        message: "Invalid attempt ID or answers",
+        message: "Invalid attempt ID or violation reason",
       });
     }
 
-    const questionIds = answers.map((answer) => answer?.questionId);
+    const pool = await poolPromise;
 
-    if (
-      answers.some((answer) => !answer || !validId(answer.questionId)) ||
-      new Set(questionIds).size !== questionIds.length
-    ) {
+    transaction = new sql.Transaction(pool);
+    await transaction.begin(sql.ISOLATION_LEVEL.SERIALIZABLE);
+
+    const attemptResult = await new sql.Request(transaction)
+      .input("AttemptId", sql.Int, attemptId)
+      .input("StudentId", sql.Int, req.user.userId).query(`
+        SELECT AttemptId
+        FROM Attempts WITH (UPDLOCK, HOLDLOCK)
+        WHERE AttemptId = @AttemptId
+          AND StudentId = @StudentId
+          AND IsSubmitted = 0
+          AND IsViolation = 0
+      `);
+
+    if (attemptResult.recordset.length === 0) {
+      await transaction.rollback();
+      transaction = null;
+
+      return res.status(404).json({
+        message: "Active attempt not found",
+      });
+    }
+
+    await new sql.Request(transaction)
+      .input("AttemptId", sql.Int, attemptId)
+      .input("Reason", sql.NVarChar(200), reason).query(`
+        UPDATE Attempts
+        SET
+          IsViolation = 1,
+          ViolationReason = @Reason,
+          ViolatedAt = GETDATE(),
+          IsSubmitted = 1,
+          SubmittedAt = GETDATE(),
+          GradingStatus = 'Graded'
+        WHERE AttemptId = @AttemptId
+          AND IsSubmitted = 0
+          AND IsViolation = 0
+      `);
+
+    await transaction.commit();
+    transaction = null;
+
+    return res.status(200).json({
+      message: "Quiz attempt terminated due to violation",
+      status: "Violation",
+      attemptId,
+    });
+  } catch (error) {
+    if (transaction) {
+      try {
+        await transaction.rollback();
+      } catch (rollbackError) {
+        console.error("Violation rollback error:", rollbackError.message);
+      }
+    }
+
+    console.error("Record violation error:", error.message);
+
+    return res.status(500).json({
+      message: "Failed to record quiz violation",
+    });
+  }
+});
+
+// ============================================
+// POST /:attemptId/answers
+// Save or update one answer
+// ============================================
+
+router.post("/:attemptId/answers", async (req, res) => {
+  let transaction;
+
+  try {
+    if (!req.user || req.user.role !== "Student") {
+      return res.status(403).json({
+        message: "Only students can save answers",
+      });
+    }
+
+    const attemptId = Number(req.params.attemptId);
+    const { questionId, selectedOptionId, textAnswer } = req.body;
+
+    if (!validId(attemptId) || !validId(questionId)) {
       return res.status(400).json({
-        message: "Invalid or duplicate answers",
+        message: "Invalid attempt ID or question ID",
+      });
+    }
+
+    if (selectedOptionId != null && !validId(selectedOptionId)) {
+      return res.status(400).json({
+        message: "Invalid selected option ID",
       });
     }
 
@@ -319,18 +474,34 @@ router.post("/:attemptId/submit", async (req, res) => {
       .input("StudentId", sql.Int, req.user.userId).query(`
         SELECT
           A.AttemptId,
-          A.QuizId
+          A.QuizId,
+          DATEADD(
+            MINUTE,
+            Q.DurationMinutes,
+            A.StartedAt
+          ) AS Deadline,
+          CASE
+            WHEN GETDATE() >= DATEADD(
+              MINUTE,
+              Q.DurationMinutes,
+              A.StartedAt
+            )
+            THEN 1
+            ELSE 0
+          END AS IsExpired
         FROM Attempts A WITH (UPDLOCK, HOLDLOCK)
-        INNER JOIN Quizzes Q ON A.QuizId = Q.QuizId
-        INNER JOIN Courses C ON Q.CourseId = C.CourseId
-        INNER JOIN Enrollments E ON E.CourseId = C.CourseId
+        INNER JOIN Quizzes Q ON Q.QuizId = A.QuizId
+        INNER JOIN Courses C ON C.CourseId = Q.CourseId
+        INNER JOIN Enrollments E
+          ON E.CourseId = C.CourseId
+         AND E.StudentId = A.StudentId
         INNER JOIN Users U ON U.UserId = C.InstructorId
         INNER JOIN InstructorProfiles IP ON IP.UserId = U.UserId
         WHERE A.AttemptId = @AttemptId
           AND A.StudentId = @StudentId
           AND A.IsSubmitted = 0
           AND Q.IsPublished = 1
-          AND E.StudentId = @StudentId
+          AND C.IsActive = 1
           AND U.IsActive = 1
           AND IP.IsApproved = 1
       `);
@@ -344,148 +515,334 @@ router.post("/:attemptId/submit", async (req, res) => {
       });
     }
 
-    const quizId = attemptResult.recordset[0].QuizId;
+    const attempt = attemptResult.recordset[0];
 
-    const questionsResult = await new sql.Request(transaction).input(
-      "QuizId",
-      sql.Int,
-      quizId,
-    ).query(`
-        SELECT
-          QuestionId,
-          QuestionType,
-          Points
+    if (attempt.IsExpired === 1) {
+      await transaction.rollback();
+      transaction = null;
+
+      return res.status(409).json({
+        message: "Quiz time has expired",
+        status: "Expired",
+        deadline: attempt.Deadline,
+      });
+    }
+
+    const questionResult = await new sql.Request(transaction)
+      .input("QuestionId", sql.Int, questionId)
+      .input("QuizId", sql.Int, attempt.QuizId).query(`
+        SELECT QuestionId, QuestionType
         FROM Questions
-        WHERE QuizId = @QuizId
-        ORDER BY QuestionOrder
+        WHERE QuestionId = @QuestionId
+          AND QuizId = @QuizId
       `);
 
-    const questions = questionsResult.recordset;
-
-    if (questions.length === 0) {
-      const error = new Error("Quiz has no questions");
+    if (questionResult.recordset.length === 0) {
+      const error = new Error("Question does not belong to this quiz");
       error.statusCode = 400;
       throw error;
     }
 
-    const answerMap = new Map(
-      answers.map((answer) => [answer.questionId, answer]),
-    );
+    const question = questionResult.recordset[0];
 
-    const validQuestionIds = new Set(
-      questions.map((question) => question.QuestionId),
-    );
+    let optionId = null;
+    let answerText = null;
 
-    for (const answer of answers) {
-      if (!validQuestionIds.has(answer.questionId)) {
-        const error = new Error("An answer belongs to another quiz");
+    if (question.QuestionType === "Essay") {
+      if (
+        selectedOptionId != null ||
+        (textAnswer != null && typeof textAnswer !== "string")
+      ) {
+        const error = new Error("Invalid essay answer");
         error.statusCode = 400;
         throw error;
       }
+
+      answerText = textAnswer?.trim() || null;
+    } else if (
+      question.QuestionType === "MCQ" ||
+      question.QuestionType === "TrueFalse"
+    ) {
+      if (
+        textAnswer != null ||
+        (selectedOptionId != null && !validId(selectedOptionId))
+      ) {
+        const error = new Error("Invalid selected option");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      if (selectedOptionId != null) {
+        const optionResult = await new sql.Request(transaction)
+          .input("QuestionId", sql.Int, questionId)
+          .input("OptionId", sql.Int, selectedOptionId).query(`
+            SELECT OptionId
+            FROM Options
+            WHERE QuestionId = @QuestionId
+              AND OptionId = @OptionId
+          `);
+
+        if (optionResult.recordset.length === 0) {
+          const error = new Error("Selected option is invalid");
+          error.statusCode = 400;
+          throw error;
+        }
+      }
+
+      optionId = selectedOptionId ?? null;
+    } else {
+      const error = new Error("Unsupported question type");
+      error.statusCode = 400;
+      throw error;
     }
 
-    let totalScore = 0;
-    let hasPendingEssay = false;
+    await new sql.Request(transaction)
+      .input("AttemptId", sql.Int, attemptId)
+      .input("QuestionId", sql.Int, questionId)
+      .input("OptionId", sql.Int, optionId)
+      .input("TextAnswer", sql.NVarChar(sql.MAX), answerText).query(`
+        UPDATE AttemptAnswers WITH (UPDLOCK, HOLDLOCK)
+        SET
+          SelectedOptionId = @OptionId,
+          TextAnswer = @TextAnswer,
+          IsCorrect = 0,
+          PointsEarned = 0,
+          IsGraded = 0,
+          GradedAt = NULL,
+          AnsweredAt = GETDATE()
+        WHERE AttemptId = @AttemptId
+          AND QuestionId = @QuestionId;
 
-    for (const question of questions) {
-      const answer = answerMap.get(question.QuestionId);
+        IF @@ROWCOUNT = 0
+        BEGIN
+          INSERT INTO AttemptAnswers (
+            AttemptId,
+            QuestionId,
+            SelectedOptionId,
+            TextAnswer,
+            IsCorrect,
+            PointsEarned,
+            IsGraded,
+            AnsweredAt
+          )
+          VALUES (
+            @AttemptId,
+            @QuestionId,
+            @OptionId,
+            @TextAnswer,
+            0,
+            0,
+            0,
+            GETDATE()
+          );
+        END
+      `);
+
+    await transaction.commit();
+    transaction = null;
+
+    return res.status(200).json({
+      message: "Answer saved",
+      attemptId,
+      questionId,
+      saved: true,
+    });
+  } catch (error) {
+    if (transaction) {
+      try {
+        await transaction.rollback();
+      } catch (rollbackError) {
+        console.error("Autosave rollback error:", rollbackError.message);
+      }
+    }
+
+    console.error("Autosave error:", error.message);
+
+    return res.status(error.statusCode || 500).json({
+      message:
+        error.statusCode === 400 ? error.message : "Failed to save answer",
+    });
+  }
+});
+
+// ============================================
+// POST /:attemptId/submit
+// Submit using server-saved answers only
+// ============================================
+
+router.post("/:attemptId/submit", async (req, res) => {
+  let transaction;
+
+  try {
+    if (!req.user || req.user.role !== "Student") {
+      return res.status(403).json({
+        message: "Only students can submit quizzes",
+      });
+    }
+
+    const attemptId = Number(req.params.attemptId);
+
+    if (!validId(attemptId)) {
+      return res.status(400).json({
+        message: "Invalid attempt ID",
+      });
+    }
+
+    const pool = await poolPromise;
+
+    transaction = new sql.Transaction(pool);
+    await transaction.begin(sql.ISOLATION_LEVEL.SERIALIZABLE);
+
+    const attemptResult = await new sql.Request(transaction)
+      .input("AttemptId", sql.Int, attemptId)
+      .input("StudentId", sql.Int, req.user.userId).query(`
+        SELECT
+          A.AttemptId,
+          A.QuizId,
+          CASE
+            WHEN GETDATE() >= DATEADD(
+              MINUTE,
+              Q.DurationMinutes,
+              A.StartedAt
+            )
+            THEN 1
+            ELSE 0
+          END AS IsExpired
+        FROM Attempts A WITH (UPDLOCK, HOLDLOCK)
+        INNER JOIN Quizzes Q ON Q.QuizId = A.QuizId
+        INNER JOIN Courses C ON C.CourseId = Q.CourseId
+        INNER JOIN Enrollments E
+          ON E.CourseId = C.CourseId
+         AND E.StudentId = A.StudentId
+        INNER JOIN Users U ON U.UserId = C.InstructorId
+        INNER JOIN InstructorProfiles IP ON IP.UserId = U.UserId
+        WHERE A.AttemptId = @AttemptId
+          AND A.StudentId = @StudentId
+          AND A.IsSubmitted = 0
+          AND Q.IsPublished = 1
+          AND C.IsActive = 1
+          AND U.IsActive = 1
+          AND IP.IsApproved = 1
+      `);
+
+    if (attemptResult.recordset.length === 0) {
+      await transaction.rollback();
+      transaction = null;
+
+      return res.status(404).json({
+        message: "Attempt not found or already submitted",
+      });
+    }
+
+    const attempt = attemptResult.recordset[0];
+    const quizId = attempt.QuizId;
+
+
+    // Save answers sent by Android before grading.
+    const answers = req.body?.answers;
+
+    if (!Array.isArray(answers)) {
+      const error = new Error("Invalid answers payload");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    for (const answer of answers) {
+      const { questionId, selectedOptionId, textAnswer } = answer;
+
+      if (!validId(questionId)) {
+        const error = new Error("Invalid question ID");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      const questionResult = await new sql.Request(transaction)
+        .input("QuestionId", sql.Int, questionId)
+        .input("QuizId", sql.Int, quizId).query(`
+          SELECT QuestionId, QuestionType
+          FROM Questions
+          WHERE QuestionId = @QuestionId
+            AND QuizId = @QuizId
+        `);
+
+      if (questionResult.recordset.length === 0) {
+        const error = new Error("Question does not belong to this quiz");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      const question = questionResult.recordset[0];
+
+      let optionId = null;
+      let answerText = null;
 
       if (question.QuestionType === "Essay") {
-        const textAnswer =
-          answer && typeof answer.textAnswer === "string"
-            ? answer.textAnswer.trim()
-            : "";
-
         if (
-          answer &&
-          (typeof answer.textAnswer !== "string" ||
-            answer.selectedOptionId != null)
+          selectedOptionId != null ||
+          (textAnswer != null && typeof textAnswer !== "string")
         ) {
           const error = new Error("Invalid essay answer");
           error.statusCode = 400;
           throw error;
         }
 
-        const isPending = textAnswer.length > 0;
-
-        if (isPending) {
-          hasPendingEssay = true;
-        }
-
-        await new sql.Request(transaction)
-          .input("AttemptId", sql.Int, attemptId)
-          .input("QuestionId", sql.Int, question.QuestionId)
-          .input("TextAnswer", sql.NVarChar(sql.MAX), textAnswer || null)
-          .input("IsGraded", sql.Bit, !isPending).query(`
-            INSERT INTO AttemptAnswers (
-              AttemptId,
-              QuestionId,
-              SelectedOptionId,
-              TextAnswer,
-              IsCorrect,
-              PointsEarned,
-              IsGraded,
-              AnsweredAt
-            )
-            VALUES (
-              @AttemptId,
-              @QuestionId,
-              NULL,
-              @TextAnswer,
-              0,
-              0,
-              @IsGraded,
-              GETDATE()
-            )
-          `);
+        answerText = textAnswer?.trim() || null;
       } else if (
         question.QuestionType === "MCQ" ||
         question.QuestionType === "TrueFalse"
       ) {
-        let selectedOptionId = null;
-        let isCorrect = false;
-        let pointsEarned = 0;
+        if (
+          textAnswer != null ||
+          (selectedOptionId != null && !validId(selectedOptionId))
+        ) {
+          const error = new Error("Invalid selected option");
+          error.statusCode = 400;
+          throw error;
+        }
 
-        if (answer) {
-          if (!validId(answer.selectedOptionId) || answer.textAnswer != null) {
-            const error = new Error("Invalid selected option");
-            error.statusCode = 400;
-            throw error;
-          }
-
+        if (selectedOptionId != null) {
           const optionResult = await new sql.Request(transaction)
-            .input("QuestionId", sql.Int, question.QuestionId)
-            .input("OptionId", sql.Int, answer.selectedOptionId).query(`
-              SELECT IsCorrect
+            .input("QuestionId", sql.Int, questionId)
+            .input("OptionId", sql.Int, selectedOptionId).query(`
+              SELECT OptionId
               FROM Options
               WHERE QuestionId = @QuestionId
                 AND OptionId = @OptionId
             `);
 
           if (optionResult.recordset.length === 0) {
-            const error = new Error(
-              "Selected option does not belong to this question",
-            );
+            const error = new Error("Selected option is invalid");
             error.statusCode = 400;
             throw error;
           }
-
-          selectedOptionId = answer.selectedOptionId;
-          isCorrect =
-            optionResult.recordset[0].IsCorrect === true ||
-            optionResult.recordset[0].IsCorrect === 1;
-
-          pointsEarned = isCorrect ? Number(question.Points) : 0;
         }
 
-        totalScore += pointsEarned;
+        optionId = selectedOptionId ?? null;
+      } else {
+        const error = new Error("Unsupported question type");
+        error.statusCode = 400;
+        throw error;
+      }
 
-        await new sql.Request(transaction)
-          .input("AttemptId", sql.Int, attemptId)
-          .input("QuestionId", sql.Int, question.QuestionId)
-          .input("OptionId", sql.Int, selectedOptionId)
-          .input("IsCorrect", sql.Bit, isCorrect)
-          .input("PointsEarned", sql.Decimal(6, 2), pointsEarned).query(`
+      await new sql.Request(transaction)
+        .input("AttemptId", sql.Int, attemptId)
+        .input("QuestionId", sql.Int, questionId)
+        .input("OptionId", sql.Int, optionId)
+        .input("TextAnswer", sql.NVarChar(sql.MAX), answerText).query(`
+          UPDATE AttemptAnswers WITH (UPDLOCK, HOLDLOCK)
+          SET
+            SelectedOptionId = @OptionId,
+            TextAnswer = @TextAnswer,
+            IsCorrect = 0,
+            PointsEarned = 0,
+            IsGraded = 0,
+            GradedAt = NULL,
+            AnsweredAt = GETDATE()
+          WHERE AttemptId = @AttemptId
+            AND QuestionId = @QuestionId;
+
+          IF @@ROWCOUNT = 0
+          BEGIN
             INSERT INTO AttemptAnswers (
               AttemptId,
               QuestionId,
@@ -500,35 +857,208 @@ router.post("/:attemptId/submit", async (req, res) => {
               @AttemptId,
               @QuestionId,
               @OptionId,
-              NULL,
-              @IsCorrect,
-              @PointsEarned,
-              1,
+              @TextAnswer,
+              0,
+              0,
+              0,
               GETDATE()
-            )
-          `);
-      } else {
-        const error = new Error("Unsupported question type");
-        error.statusCode = 400;
-        throw error;
-      }
+            );
+          END
+        `);
     }
 
+    // Insert unanswered questions as blank answers.
+    // Existing autosaved answers are preserved.
+    await new sql.Request(transaction)
+      .input("AttemptId", sql.Int, attemptId)
+      .input("QuizId", sql.Int, quizId).query(`
+        INSERT INTO AttemptAnswers (
+          AttemptId,
+          QuestionId,
+          SelectedOptionId,
+          TextAnswer,
+          IsCorrect,
+          PointsEarned,
+          IsGraded,
+          AnsweredAt
+        )
+        SELECT
+          @AttemptId,
+          Q.QuestionId,
+          NULL,
+          NULL,
+          0,
+          0,
+          1,
+          GETDATE()
+        FROM Questions Q
+        WHERE Q.QuizId = @QuizId
+          AND NOT EXISTS (
+            SELECT 1
+            FROM AttemptAnswers AA WITH (UPDLOCK, HOLDLOCK)
+            WHERE AA.AttemptId = @AttemptId
+              AND AA.QuestionId = Q.QuestionId
+          )
+      `);
+
+    // Validate saved answers before grading.
+    const invalidAnswers = await new sql.Request(transaction)
+      .input("AttemptId", sql.Int, attemptId)
+      .input("QuizId", sql.Int, quizId).query(`
+        SELECT TOP 1 AA.QuestionId
+        FROM AttemptAnswers AA
+        LEFT JOIN Questions Q
+          ON Q.QuestionId = AA.QuestionId
+         AND Q.QuizId = @QuizId
+        LEFT JOIN Options O
+          ON O.OptionId = AA.SelectedOptionId
+         AND O.QuestionId = AA.QuestionId
+        WHERE AA.AttemptId = @AttemptId
+          AND (
+            Q.QuestionId IS NULL
+
+            OR (
+              Q.QuestionType = 'Essay'
+              AND AA.SelectedOptionId IS NOT NULL
+            )
+
+            OR (
+              Q.QuestionType IN ('MCQ', 'TrueFalse')
+              AND AA.TextAnswer IS NOT NULL
+            )
+
+            OR (
+              Q.QuestionType IN ('MCQ', 'TrueFalse')
+              AND AA.SelectedOptionId IS NOT NULL
+              AND O.OptionId IS NULL
+            )
+
+            OR Q.QuestionType NOT IN (
+              'Essay',
+              'MCQ',
+              'TrueFalse'
+            )
+          )
+      `);
+
+    if (invalidAnswers.recordset.length > 0) {
+      const error = new Error("Invalid saved answer data");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    // Grade objective questions on the server.
+    // Non-empty essays remain pending for instructor grading.
+    await new sql.Request(transaction).input("AttemptId", sql.Int, attemptId)
+      .query(`
+        UPDATE AA
+        SET
+          IsCorrect = CASE
+            WHEN Q.QuestionType IN ('MCQ', 'TrueFalse')
+              AND O.IsCorrect = 1
+            THEN 1
+            ELSE 0
+          END,
+
+          PointsEarned = CASE
+            WHEN Q.QuestionType IN ('MCQ', 'TrueFalse')
+              AND O.IsCorrect = 1
+            THEN Q.Points
+            ELSE 0
+          END,
+
+          IsGraded = CASE
+            WHEN Q.QuestionType = 'Essay'
+              AND NULLIF(
+                LTRIM(RTRIM(AA.TextAnswer)),
+                ''
+              ) IS NOT NULL
+            THEN 0
+            ELSE 1
+          END,
+
+          GradedAt = CASE
+            WHEN Q.QuestionType = 'Essay'
+              AND NULLIF(
+                LTRIM(RTRIM(AA.TextAnswer)),
+                ''
+              ) IS NOT NULL
+            THEN NULL
+            ELSE GETDATE()
+          END
+
+        FROM AttemptAnswers AA
+        INNER JOIN Questions Q
+          ON Q.QuestionId = AA.QuestionId
+        LEFT JOIN Options O
+          ON O.OptionId = AA.SelectedOptionId
+         AND O.QuestionId = AA.QuestionId
+
+        WHERE AA.AttemptId = @AttemptId
+      `);
+
+    // Calculate score and pending essays.
+    const summaryResult = await new sql.Request(transaction)
+      .input("AttemptId", sql.Int, attemptId)
+      .input("QuizId", sql.Int, quizId).query(`
+        SELECT
+          ISNULL(SUM(AA.PointsEarned), 0) AS TotalScore,
+
+          ISNULL(SUM(CASE
+            WHEN Q.QuestionType = 'Essay'
+              AND AA.IsGraded = 0
+            THEN 1
+            ELSE 0
+          END), 0) AS PendingEssays,
+
+          ISNULL(SUM(Q.Points), 0) AS TotalPoints
+
+        FROM Questions Q
+        INNER JOIN AttemptAnswers AA
+          ON AA.QuestionId = Q.QuestionId
+         AND AA.AttemptId = @AttemptId
+
+        WHERE Q.QuizId = @QuizId
+      `);
+
+    const summary = summaryResult.recordset[0];
+
+    const totalScore = Number(summary.TotalScore);
+    const totalPoints = Number(summary.TotalPoints);
+    const pendingEssays = Number(summary.PendingEssays);
+
+    if (totalPoints <= 0) {
+      const error = new Error("Quiz has no valid points");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    const hasPendingEssay = pendingEssays > 0;
     const gradingStatus = hasPendingEssay ? "Pending" : "Graded";
 
-    await new sql.Request(transaction)
+    // Close the attempt.
+    const updateResult = await new sql.Request(transaction)
       .input("AttemptId", sql.Int, attemptId)
       .input("Score", sql.Decimal(8, 2), totalScore)
       .input("GradingStatus", sql.NVarChar(20), gradingStatus).query(`
         UPDATE Attempts
-        SET Score = @Score,
-            SubmittedAt = GETDATE(),
-            IsSubmitted = 1,
-            GradingStatus = @GradingStatus
+        SET
+          Score = @Score,
+          SubmittedAt = GETDATE(),
+          IsSubmitted = 1,
+          GradingStatus = @GradingStatus
         WHERE AttemptId = @AttemptId
+          AND IsSubmitted = 0;
+
+        SELECT @@ROWCOUNT AS UpdatedRows;
       `);
 
-    // Log quiz submission
+    if (Number(updateResult.recordset[0].UpdatedRows) !== 1) {
+      const error = new Error("Attempt could not be submitted");
+      error.statusCode = 409;
+      throw error;
+    }
+
     await logActivity(
       transaction,
       req.user.userId,
@@ -538,7 +1068,8 @@ router.post("/:attemptId/submit", async (req, res) => {
       attemptId,
     );
 
-    // Objective-only quizzes have an immediately available final grade
+    const passed = !hasPendingEssay && totalScore >= totalPoints * 0.5;
+
     if (!hasPendingEssay) {
       await logActivity(
         transaction,
@@ -550,49 +1081,40 @@ router.post("/:attemptId/submit", async (req, res) => {
       );
     }
 
-    await transaction.commit();
-    transaction = null;
-
-    const totalResult = await pool.request().input("QuizId", sql.Int, quizId)
-      .query(`
-        SELECT ISNULL(SUM(Points), 0) AS TotalPoints
-        FROM Questions
-        WHERE QuizId = @QuizId
-      `);
-
-    const totalPoints = Number(totalResult.recordset[0].TotalPoints);
-
-    const passed =
-      !hasPendingEssay && totalPoints > 0 && totalScore >= totalPoints * 0.5;
-
-    const quizSettings = await pool.request().input("QuizId", sql.Int, quizId)
-      .query(`
-        SELECT AllowMultipleAttempts
-        FROM Quizzes
-        WHERE QuizId = @QuizId
-      `);
-
-    const allowMultiple =
-      quizSettings.recordset[0].AllowMultipleAttempts === true ||
-      quizSettings.recordset[0].AllowMultipleAttempts === 1;
-
-    const attemptsResult = await pool
-      .request()
+    // Read attempt settings before commit.
+    const settingsResult = await new sql.Request(transaction)
       .input("QuizId", sql.Int, quizId)
       .input("StudentId", sql.Int, req.user.userId).query(`
-        SELECT COUNT(*) AS AttemptsUsed
-        FROM Attempts
-        WHERE QuizId = @QuizId
-          AND StudentId = @StudentId
-          AND IsSubmitted = 1
+        SELECT
+          Q.AllowMultipleAttempts,
+          (
+            SELECT COUNT(*)
+            FROM Attempts A
+            WHERE A.QuizId = Q.QuizId
+              AND A.StudentId = @StudentId
+              AND A.IsSubmitted = 1
+          ) AS AttemptsUsed
+        FROM Quizzes Q
+        WHERE Q.QuizId = @QuizId
       `);
 
-    const attemptsUsed = attemptsResult.recordset[0].AttemptsUsed;
+    const settings = settingsResult.recordset[0];
+
+    const allowMultiple =
+      settings.AllowMultipleAttempts === true ||
+      settings.AllowMultipleAttempts === 1;
+
+    const attemptsUsed = Number(settings.AttemptsUsed);
+
+    await transaction.commit();
+    transaction = null;
 
     return res.status(200).json({
       message: "Quiz submitted",
       status: hasPendingEssay ? "Pending" : passed ? "Passed" : "Failed",
+
       attemptsRemaining: allowMultiple ? null : Math.max(0, 1 - attemptsUsed),
+
       ...(hasPendingEssay
         ? {}
         : {
@@ -614,10 +1136,131 @@ router.post("/:attemptId/submit", async (req, res) => {
 
     return res.status(error.statusCode || 500).json({
       message:
-        error.statusCode === 400 ? error.message : "Failed to submit quiz",
+        error.statusCode === 400
+          ? error.message
+          : error.statusCode === 409
+            ? error.message
+            : "Failed to submit quiz",
     });
   }
 });
+
+
+// ============================================
+// GET /student/quiz/:quizId/active-attempt
+// Restore active attempt and saved answers
+// ============================================
+
+router.get("/student/quiz/:quizId/active-attempt", async (req, res) => {
+  try {
+    if (!req.user || req.user.role !== "Student") {
+      return res.status(403).json({
+        message: "Only students can restore quiz attempts",
+      });
+    }
+
+    const quizId = Number(req.params.quizId);
+
+    if (!validId(quizId)) {
+      return res.status(400).json({
+        message: "Invalid quiz ID",
+      });
+    }
+
+    const pool = await poolPromise;
+
+    const attemptResult = await pool
+      .request()
+      .input("QuizId", sql.Int, quizId)
+      .input("StudentId", sql.Int, req.user.userId)
+      .query(`
+        SELECT TOP 1
+          A.AttemptId,
+          A.QuizId,
+          A.StartedAt,
+          DATEADD(
+            MINUTE,
+            Q.DurationMinutes,
+            A.StartedAt
+          ) AS Deadline,
+          CASE
+            WHEN GETDATE() >= DATEADD(
+              MINUTE,
+              Q.DurationMinutes,
+              A.StartedAt
+            )
+            THEN 1
+            ELSE 0
+          END AS IsExpired
+        FROM Attempts A
+        INNER JOIN Quizzes Q ON Q.QuizId = A.QuizId
+        INNER JOIN Courses C ON C.CourseId = Q.CourseId
+        INNER JOIN Enrollments E
+          ON E.CourseId = C.CourseId
+         AND E.StudentId = A.StudentId
+        INNER JOIN Users U ON U.UserId = C.InstructorId
+        INNER JOIN InstructorProfiles IP ON IP.UserId = U.UserId
+        WHERE A.QuizId = @QuizId
+          AND A.StudentId = @StudentId
+          AND A.IsSubmitted = 0
+          AND Q.IsPublished = 1
+          AND C.IsActive = 1
+          AND U.IsActive = 1
+          AND IP.IsApproved = 1
+        ORDER BY A.StartedAt DESC
+      `);
+
+    if (attemptResult.recordset.length === 0) {
+      return res.status(404).json({
+        message: "No active attempt found",
+        status: "NotFound",
+      });
+    }
+
+    const attempt = attemptResult.recordset[0];
+
+    if (attempt.IsExpired === 1) {
+      return res.status(409).json({
+        message: "Quiz time has expired",
+        status: "Expired",
+        attemptId: attempt.AttemptId,
+        startedAt: attempt.StartedAt,
+        deadline: attempt.Deadline,
+      });
+    }
+
+    const answersResult = await pool
+      .request()
+      .input("AttemptId", sql.Int, attempt.AttemptId)
+      .query(`
+        SELECT
+          AA.QuestionId,
+          AA.SelectedOptionId,
+          AA.TextAnswer,
+          AA.AnsweredAt
+        FROM AttemptAnswers AA
+        WHERE AA.AttemptId = @AttemptId
+        ORDER BY AA.QuestionId
+      `);
+
+    return res.status(200).json({
+      message: "Active attempt restored",
+      status: "Active",
+      attemptId: attempt.AttemptId,
+      quizId: attempt.QuizId,
+      startedAt: attempt.StartedAt,
+      deadline: attempt.Deadline,
+      answers: answersResult.recordset,
+    });
+  } catch (error) {
+    console.error("Restore attempt error:", error.message);
+
+    return res.status(500).json({
+      message: "Failed to restore quiz attempt",
+    });
+  }
+});
+
 
 // ============================================
 // GET /student/quizzes-taken
@@ -649,7 +1292,7 @@ router.get("/student/quizzes-taken", async (req, res) => {
     console.error("Get quizzes taken error:", error.message);
 
     return res.status(500).json({
-      message: "Failed to get quizzes taken",
+      message: "Failed to get student quizzes taken",
     });
   }
 });
@@ -671,36 +1314,38 @@ router.get("/student/my-results", async (req, res) => {
     const result = await pool
       .request()
       .input("StudentId", sql.Int, req.user.userId).query(`
-    SELECT
-      A.AttemptId,
-      Q.QuizId,
-      Q.Title,
-      C.CourseName,
+        SELECT
+          A.AttemptId,
+          Q.QuizId,
+          Q.Title,
+          C.CourseName,
 
-      CASE
-        WHEN A.GradingStatus = 'Pending' THEN NULL
-        ELSE A.Score
-      END AS Score,
+          CASE
+            WHEN A.GradingStatus = 'Pending' THEN NULL
+            ELSE A.Score
+          END AS Score,
 
-      ISNULL((
-        SELECT SUM(QU.Points)
-        FROM Questions QU
-        WHERE QU.QuizId = Q.QuizId
-      ), 0) AS TotalPoints,
+          ISNULL((
+            SELECT SUM(QU.Points)
+            FROM Questions QU
+            WHERE QU.QuizId = Q.QuizId
+          ), 0) AS TotalPoints,
 
-      A.GradingStatus,
-      A.StartedAt,
-      A.SubmittedAt
+          A.GradingStatus,
+          A.IsViolation,
+          A.ViolationReason,
+          A.StartedAt,
+          A.SubmittedAt
 
-    FROM Attempts A
-    INNER JOIN Quizzes Q ON A.QuizId = Q.QuizId
-    INNER JOIN Courses C ON Q.CourseId = C.CourseId
+        FROM Attempts A
+        INNER JOIN Quizzes Q ON A.QuizId = Q.QuizId
+        INNER JOIN Courses C ON Q.CourseId = C.CourseId
 
-    WHERE A.StudentId = @StudentId
-      AND A.IsSubmitted = 1
+        WHERE A.StudentId = @StudentId
+          AND A.IsSubmitted = 1
 
-    ORDER BY A.StartedAt DESC
-  `);
+        ORDER BY A.StartedAt DESC
+      `);
 
     return res.json({
       results: result.recordset,
@@ -734,19 +1379,25 @@ router.get("/instructor/my-results", async (req, res) => {
           C.CourseName,
           A.StudentId,
           U.FullName AS StudentName,
+
           CASE
             WHEN A.GradingStatus = 'Pending' THEN NULL
             ELSE A.Score
           END AS Score,
+
           A.GradingStatus,
           A.StartedAt,
           A.SubmittedAt
+
         FROM Attempts A
         INNER JOIN Quizzes Q ON A.QuizId = Q.QuizId
         INNER JOIN Courses C ON Q.CourseId = C.CourseId
         INNER JOIN Users U ON A.StudentId = U.UserId
+
         WHERE C.InstructorId = @InstructorId
           AND A.IsSubmitted = 1
+          AND A.IsViolation = 0
+
         ORDER BY A.SubmittedAt DESC
       `);
 
@@ -888,16 +1539,19 @@ router.get("/instructor/pending-essays", async (req, res) => {
           QU.Points AS MaxPoints,
           AA.TextAnswer,
           AA.AnsweredAt
+
         FROM AttemptAnswers AA
         INNER JOIN Attempts A ON AA.AttemptId = A.AttemptId
         INNER JOIN Questions QU ON AA.QuestionId = QU.QuestionId
         INNER JOIN Quizzes Q ON A.QuizId = Q.QuizId
         INNER JOIN Courses C ON Q.CourseId = C.CourseId
         INNER JOIN Users U ON A.StudentId = U.UserId
+
         WHERE C.InstructorId = @InstructorId
           AND A.IsSubmitted = 1
           AND QU.QuestionType = 'Essay'
           AND AA.IsGraded = 0
+
         ORDER BY AA.AnsweredAt ASC
       `);
 
@@ -935,52 +1589,52 @@ router.get("/instructor/quiz/:quizId/essay-submissions", async (req, res) => {
       .request()
       .input("QuizId", sql.Int, quizId)
       .input("InstructorId", sql.Int, req.user.userId).query(`
-        SELECT
-          A.AttemptId,
-          Q.QuizId,
-          Q.Title AS QuizTitle,
-          C.CourseName,
-          A.StudentId,
-          U.FullName AS StudentName,
-          A.SubmittedAt,
+          SELECT
+            A.AttemptId,
+            Q.QuizId,
+            Q.Title AS QuizTitle,
+            C.CourseName,
+            A.StudentId,
+            U.FullName AS StudentName,
+            A.SubmittedAt,
 
-          SUM(CASE
-            WHEN AA.IsGraded = 0 THEN 1
-            ELSE 0
-          END) AS PendingEssays,
-
-          CASE
-            WHEN SUM(CASE
+            SUM(CASE
               WHEN AA.IsGraded = 0 THEN 1
               ELSE 0
-            END) = 0
-            THEN 'Graded'
-            ELSE 'Pending'
-          END AS GradingStatus
+            END) AS PendingEssays,
 
-        FROM Attempts A
-        INNER JOIN Quizzes Q ON A.QuizId = Q.QuizId
-        INNER JOIN Courses C ON Q.CourseId = C.CourseId
-        INNER JOIN Users U ON A.StudentId = U.UserId
-        INNER JOIN AttemptAnswers AA ON A.AttemptId = AA.AttemptId
-        INNER JOIN Questions QU ON AA.QuestionId = QU.QuestionId
+            CASE
+              WHEN SUM(CASE
+                WHEN AA.IsGraded = 0 THEN 1
+                ELSE 0
+              END) = 0
+              THEN 'Graded'
+              ELSE 'Pending'
+            END AS GradingStatus
 
-        WHERE Q.QuizId = @QuizId
-          AND C.InstructorId = @InstructorId
-          AND A.IsSubmitted = 1
-          AND QU.QuestionType = 'Essay'
+          FROM Attempts A
+          INNER JOIN Quizzes Q ON A.QuizId = Q.QuizId
+          INNER JOIN Courses C ON Q.CourseId = C.CourseId
+          INNER JOIN Users U ON A.StudentId = U.UserId
+          INNER JOIN AttemptAnswers AA ON A.AttemptId = AA.AttemptId
+          INNER JOIN Questions QU ON AA.QuestionId = QU.QuestionId
 
-        GROUP BY
-          A.AttemptId,
-          Q.QuizId,
-          Q.Title,
-          C.CourseName,
-          A.StudentId,
-          U.FullName,
-          A.SubmittedAt
+          WHERE Q.QuizId = @QuizId
+            AND C.InstructorId = @InstructorId
+            AND A.IsSubmitted = 1
+            AND QU.QuestionType = 'Essay'
 
-        ORDER BY A.SubmittedAt DESC
-      `);
+          GROUP BY
+            A.AttemptId,
+            Q.QuizId,
+            Q.Title,
+            C.CourseName,
+            A.StudentId,
+            U.FullName,
+            A.SubmittedAt
+
+          ORDER BY A.SubmittedAt DESC
+        `);
 
     return res.json({
       submissions: result.recordset,
@@ -1084,7 +1738,6 @@ router.post(
 
       const attemptId = Number(req.params.attemptId);
       const questionId = Number(req.params.questionId);
-
       const pointsEarned = req.body.pointsEarned;
 
       if (
@@ -1157,14 +1810,15 @@ router.post(
         .input("QuestionId", sql.Int, questionId)
         .input("PointsEarned", sql.Decimal(6, 2), pointsEarned).query(`
           UPDATE AttemptAnswers
-          SET PointsEarned = @PointsEarned,
-              IsGraded = 1,
-              GradedAt = GETDATE()
+          SET
+            PointsEarned = @PointsEarned,
+            IsGraded = 1,
+            GradedAt = GETDATE()
           WHERE AttemptId = @AttemptId
             AND QuestionId = @QuestionId
         `);
 
-      // Recalculate score and remaining essay answers
+      // Recalculate score and remaining essay answers.
       const summary = await new sql.Request(transaction).input(
         "AttemptId",
         sql.Int,
@@ -1181,12 +1835,14 @@ router.post(
             END) AS PendingEssays
 
           FROM AttemptAnswers AA
-          INNER JOIN Questions QU ON AA.QuestionId = QU.QuestionId
+          INNER JOIN Questions QU
+            ON AA.QuestionId = QU.QuestionId
+
           WHERE AA.AttemptId = @AttemptId
         `);
 
       const totalScore = Number(summary.recordset[0].TotalScore);
-      const pendingEssays = summary.recordset[0].PendingEssays || 0;
+      const pendingEssays = Number(summary.recordset[0].PendingEssays) || 0;
 
       const gradingStatus = pendingEssays === 0 ? "Graded" : "Pending";
 
@@ -1195,12 +1851,12 @@ router.post(
         .input("Score", sql.Decimal(8, 2), totalScore)
         .input("GradingStatus", sql.NVarChar(20), gradingStatus).query(`
           UPDATE Attempts
-          SET Score = @Score,
-              GradingStatus = @GradingStatus
+          SET
+            Score = @Score,
+            GradingStatus = @GradingStatus
           WHERE AttemptId = @AttemptId
         `);
 
-      // Publish the final grade only after the last essay is graded
       if (pendingEssays === 0) {
         await logActivity(
           transaction,

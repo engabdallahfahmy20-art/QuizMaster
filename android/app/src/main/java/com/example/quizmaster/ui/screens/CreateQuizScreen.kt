@@ -1,6 +1,10 @@
 
 package com.example.quizmaster.ui.screens
 
+import androidx.compose.ui.res.stringResource
+
+import com.example.quizmaster.R
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,14 +29,17 @@ fun CreateQuizScreen(
     courseName: String,
     isLoading: Boolean,
     message: String?,
+    title: String,
+    description: String,
+    duration: String,
+    allowMultipleAttempts: Boolean,
+    onTitleChange: (String) -> Unit,
+    onDescriptionChange: (String) -> Unit,
+    onDurationChange: (String) -> Unit,
+    onAllowMultipleAttemptsChange: (Boolean) -> Unit,
     onCreateQuiz: (String, String, Int, Boolean) -> Unit,
     onBackClick: () -> Unit
 ) {
-    var title by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
-    var duration by remember { mutableStateOf("30") }
-    var allowMultipleAttempts by remember { mutableStateOf(false) }
-
     val colorScheme = MaterialTheme.colorScheme
 
     Scaffold(
@@ -41,7 +48,7 @@ fun CreateQuizScreen(
             TopAppBar(
                 title = {
                     Text(
-                        "Create New Quiz",
+                        stringResource(R.string.create_quiz_new_title),
                         fontWeight = FontWeight.SemiBold,
                         color = colorScheme.onSurface
                     )
@@ -50,7 +57,7 @@ fun CreateQuizScreen(
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.back),
                             tint = colorScheme.onSurface
                         )
                     }
@@ -104,7 +111,7 @@ fun CreateQuizScreen(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            "Creating quiz for",
+                            stringResource(R.string.create_quiz_for),
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onPrimaryContainer
                         )
@@ -126,14 +133,14 @@ fun CreateQuizScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    "Quiz Information",
+                    stringResource(R.string.create_quiz_information),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = colorScheme.onBackground
                 )
 
                 Text(
-                    "Enter the basic details of your new quiz.",
+                    stringResource(R.string.create_quiz_details_hint),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colorScheme.onSurfaceVariant
                 )
@@ -155,9 +162,9 @@ fun CreateQuizScreen(
 
                         OutlinedTextField(
                             value = title,
-                            onValueChange = { title = it },
-                            label = { Text("Quiz Title") },
-                            placeholder = { Text("Enter quiz title") },
+                            onValueChange = onTitleChange,
+                            label = { Text(stringResource(R.string.quiz_title_label)) },
+                            placeholder = { Text(stringResource(R.string.enter_quiz_title_hint)) },
                             leadingIcon = {
                                 Icon(
                                     Icons.Default.Quiz,
@@ -190,10 +197,10 @@ fun CreateQuizScreen(
 
                         OutlinedTextField(
                             value = description,
-                            onValueChange = { description = it },
-                            label = { Text("Description") },
+                            onValueChange = onDescriptionChange,
+                            label = { Text(stringResource(R.string.description)) },
                             placeholder = {
-                                Text("Describe what this quiz is about")
+                                Text(stringResource(R.string.describe_quiz_hint))
                             },
                             modifier = Modifier.fillMaxWidth(),
                             minLines = 3,
@@ -218,12 +225,8 @@ fun CreateQuizScreen(
 
                         OutlinedTextField(
                             value = duration,
-                            onValueChange = { value ->
-                                if (value.all { it.isDigit() }) {
-                                    duration = value
-                                }
-                            },
-                            label = { Text("Duration (minutes)") },
+                            onValueChange = onDurationChange,
+                            label = { Text(stringResource(R.string.duration_minutes_title)) },
                             placeholder = { Text("30") },
                             leadingIcon = {
                                 Icon(
@@ -266,7 +269,7 @@ fun CreateQuizScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    "Quiz Settings",
+                    stringResource(R.string.create_quiz_settings),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = colorScheme.onBackground
@@ -292,7 +295,7 @@ fun CreateQuizScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(
-                                "Allow Multiple Attempts",
+                                stringResource(R.string.create_quiz_multiple_attempts),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface
@@ -302,9 +305,9 @@ fun CreateQuizScreen(
 
                             Text(
                                 text = if (allowMultipleAttempts) {
-                                    "Students can submit more than once."
+                                    stringResource(R.string.create_quiz_multiple_hint)
                                 } else {
-                                    "Students can submit only once."
+                                    stringResource(R.string.create_quiz_single_hint)
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colorScheme.onSurfaceVariant
@@ -313,9 +316,7 @@ fun CreateQuizScreen(
 
                         Switch(
                             checked = allowMultipleAttempts,
-                            onCheckedChange = {
-                                allowMultipleAttempts = it
-                            },
+                            onCheckedChange = onAllowMultipleAttemptsChange,
                             enabled = !isLoading,
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = colorScheme.onPrimary,
@@ -394,7 +395,7 @@ fun CreateQuizScreen(
                     Spacer(modifier = Modifier.width(10.dp))
 
                     Text(
-                        "Create Quiz",
+                        stringResource(R.string.create_quiz_action),
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleMedium
                     )

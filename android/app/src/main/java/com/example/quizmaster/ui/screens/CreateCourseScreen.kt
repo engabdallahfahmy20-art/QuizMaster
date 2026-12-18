@@ -26,12 +26,13 @@ import com.example.quizmaster.R
 fun CreateCourseScreen(
     isLoading: Boolean,
     message: String?,
+    courseName: String,
+    joinCode: String,
+    onCourseNameChange: (String) -> Unit,
+    onJoinCodeChange: (String) -> Unit,
     onCreateCourse: (String, String) -> Unit,
     onBackClick: () -> Unit
 ) {
-    var courseName by remember { mutableStateOf("") }
-    var joinCode by remember { mutableStateOf("") }
-
     val colorScheme = MaterialTheme.colorScheme
     val blue = colorScheme.primary
 
@@ -130,7 +131,7 @@ fun CreateCourseScreen(
 
                     OutlinedTextField(
                         value = courseName,
-                        onValueChange = { courseName = it },
+                        onValueChange = onCourseNameChange,
                         modifier = Modifier.fillMaxWidth(),
                         label = {
                             Text(stringResource(R.string.course_name))
@@ -164,9 +165,7 @@ fun CreateCourseScreen(
 
                     OutlinedTextField(
                         value = joinCode,
-                        onValueChange = {
-                            joinCode = it.uppercase()
-                        },
+                        onValueChange = onJoinCodeChange,
                         modifier = Modifier.fillMaxWidth(),
                         label = {
                             Text(stringResource(R.string.course_join_code))
