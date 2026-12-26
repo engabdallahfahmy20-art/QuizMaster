@@ -1,8 +1,9 @@
 class AuthService {
-  constructor(authRepository, passwordHasher, jwtService) {
+  constructor(authRepository, passwordHasher, jwtService, sessionService) {
     this.authRepository = authRepository;
     this.passwordHasher = passwordHasher;
     this.jwtService = jwtService;
+    this.sessionService = sessionService;
   }
 
   createAuthError(message, statusCode) {
@@ -65,13 +66,11 @@ class AuthService {
       throw this.createAuthError("Your account is disabled", 403);
     }
 
-    const token = this.jwtService.generateToken({
-      userId: user.id,
-      role: user.role,
-    });
+    const session = await this.sessionService.createSession(user);
 
     return {
-      token,
+      token: session.token,
+      refreshToken: session.refreshToken,
       user: {
         id: user.id,
         name: user.name,
@@ -80,6 +79,14 @@ class AuthService {
         isApproved: Boolean(user.isApproved),
       },
     };
+  }
+
+  async refresh(refreshToken) {
+    return this.sessionService.refresh(refreshToken);
+  }
+
+  async logout(refreshToken) {
+    return this.sessionService.logout(refreshToken);
   }
 }
 

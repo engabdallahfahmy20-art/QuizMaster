@@ -573,33 +573,35 @@ fun AppNavigation(
     // Restore saved session
     // =====================================
 
-    LaunchedEffect(sessionUiState.session, sessionUiState.isCheckingSession) {
-        if (!sessionUiState.isCheckingSession) {
-            val session = sessionUiState.session
-
-            if (session == null) {
-                currentScreen = AppScreen.Welcome
-            } else {
-                when (session.role) {
-                    "admin" -> currentScreen = AppScreen.AdminHome
-
-                    "instructor" -> currentScreen = AppScreen.InstructorHome
-
-                    "student" -> {
-                        currentScreen = AppScreen.StudentHome
-                        studentCoursesViewModel.loadCourses()
-                        loadQuizzesTaken()
-                    }
-
-                    else -> {
-                        sessionViewModel.logout()
-                        currentScreen = AppScreen.Welcome
-                    }
-                }
-            }
-
-            sessionViewModel.markInitialNavigationReady()
+    LaunchedEffect(
+        sessionUiState.session,
+        sessionUiState.isCheckingSession
+    ) {
+        if (sessionUiState.isCheckingSession) {
+            return@LaunchedEffect
         }
+
+        val session = sessionUiState.session
+
+        currentScreen = when (session?.role) {
+            "admin" -> AppScreen.AdminHome
+            "instructor" -> AppScreen.InstructorHome
+            "student" -> AppScreen.StudentHome
+            else -> AppScreen.Welcome
+        }
+
+        if (session?.role == "student") {
+            studentCoursesViewModel.loadCourses()
+            loadQuizzesTaken()
+        }
+
+        if (session?.role !in listOf("admin", "instructor", "student") &&
+            session != null
+        ) {
+            sessionViewModel.logout()
+        }
+
+        sessionViewModel.markInitialNavigationReady()
     }
 
     LaunchedEffect(currentScreen) {

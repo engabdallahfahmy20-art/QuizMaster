@@ -44,13 +44,29 @@ data class LoginUser(
     val userId: Int,
     val fullName: String,
     val email: String,
-    val role: String
+    val role: String,
+    val isApproved: Boolean = false
 )
 
 data class LoginResponse(
     val message: String,
     val token: String,
+    val refreshToken: String,
     val user: LoginUser
+)
+
+data class RefreshRequest(
+    val refreshToken: String
+)
+
+data class RefreshResponse(
+    val message: String,
+    val token: String,
+    val refreshToken: String
+)
+
+data class LogoutRequest(
+    val refreshToken: String
 )
 
 data class CoursesResponse(
@@ -176,13 +192,38 @@ data class CreateQuestionResponse(
 )
 
 // Attempt models
-data class StartAttemptRequest(
-    val quizId: Int
-)
-
 data class StartAttemptResponse(
     val message: String,
-    val attemptId: Int
+    val attemptId: Int,
+    val startedAt: String? = null,
+    val deadline: String? = null
+)
+
+data class SaveAnswerResponse(
+    val message: String,
+    val attemptId: Int,
+    val questionId: Int,
+    val saved: Boolean
+)
+
+data class SavedAttemptAnswerDto(
+    val QuestionId: Int,
+    val SelectedOptionId: Int?,
+    val TextAnswer: String?,
+    val AnsweredAt: String?
+)
+
+data class ActiveAttemptResponse(
+    val message: String,
+    val status: String,
+    val attemptId: Int,
+    val quizId: Int,
+    val startedAt: String,
+    val deadline: String,
+    val answers: List<SavedAttemptAnswerDto>
+)
+data class StartAttemptRequest(
+    val quizId: Int
 )
 
 data class SubmitAnswerDto(
@@ -572,6 +613,16 @@ interface ApiService {
         @Body request: LoginRequest
     ): Response<LoginResponse>
 
+    @POST("api/auth/refresh")
+    suspend fun refreshToken(
+        @Body request: RefreshRequest
+    ): Response<RefreshResponse>
+
+    @POST("api/auth/logout")
+    suspend fun logout(
+        @Body request: LogoutRequest
+    ): Response<ApiMessageResponse>
+
     // Courses
     @GET("api/courses")
     suspend fun getAllCourses(): Response<CoursesResponse>
@@ -673,6 +724,17 @@ interface ApiService {
         @Path("attemptId") attemptId: Int,
         @Body request: ViolationRequest
     ): Response<ApiMessageResponse>
+
+    @POST("api/attempts/{attemptId}/answers")
+    suspend fun saveAnswer(
+        @Path("attemptId") attemptId: Int,
+        @Body request: SubmitAnswerDto
+    ): Response<SaveAnswerResponse>
+
+    @GET("api/attempts/student/quiz/{quizId}/active-attempt")
+    suspend fun getActiveAttempt(
+        @Path("quizId") quizId: Int
+    ): Response<ActiveAttemptResponse>
 
     @GET("api/attempts/student/quizzes-taken")
     suspend fun getQuizzesTaken(): Response<QuizzesTakenResponse>

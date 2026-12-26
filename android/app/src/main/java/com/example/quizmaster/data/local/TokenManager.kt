@@ -1,3 +1,4 @@
+
 package com.example.quizmaster.data.local
 
 import android.content.Context
@@ -14,6 +15,9 @@ class TokenManager(private val context: Context) {
 
     companion object {
         private val TOKEN_KEY = stringPreferencesKey("auth_token")
+        private val REFRESH_TOKEN_KEY =
+            stringPreferencesKey("refresh_token")
+
         private val USER_ROLE_KEY = stringPreferencesKey("user_role")
         private val USER_NAME_KEY = stringPreferencesKey("user_name")
         private val USER_EMAIL_KEY = stringPreferencesKey("user_email")
@@ -27,8 +31,22 @@ class TokenManager(private val context: Context) {
         }
     }
 
+    suspend fun saveTokens(
+        accessToken: String,
+        refreshToken: String
+    ) {
+        context.dataStore.edit { preferences ->
+            preferences[TOKEN_KEY] = accessToken
+            preferences[REFRESH_TOKEN_KEY] = refreshToken
+        }
+    }
+
     suspend fun getToken(): String? {
         return context.dataStore.data.first()[TOKEN_KEY]
+    }
+
+    suspend fun getRefreshToken(): String? {
+        return context.dataStore.data.first()[REFRESH_TOKEN_KEY]
     }
 
     suspend fun saveUserData(
@@ -58,6 +76,7 @@ class TokenManager(private val context: Context) {
     suspend fun clearToken() {
         context.dataStore.edit { preferences ->
             preferences.remove(TOKEN_KEY)
+            preferences.remove(REFRESH_TOKEN_KEY)
             preferences.remove(USER_ROLE_KEY)
             preferences.remove(USER_NAME_KEY)
             preferences.remove(USER_EMAIL_KEY)

@@ -1,3 +1,4 @@
+
 package com.example.quizmaster.viewmodel
 
 import android.app.Application
@@ -5,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.quizmaster.data.SessionRepository
 import com.example.quizmaster.data.local.TokenManager
+import com.example.quizmaster.data.remote.ApiHelper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,28 +16,55 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Owns session restoration and logout orchestration. */
 class SessionViewModel(application: Application) : AndroidViewModel(application) {
-    private val repository = SessionRepository(TokenManager(application))
+
+    private val repository = SessionRepository(
+        tokenManager = TokenManager(application),
+        apiService = ApiHelper.getApiService(application)
+    )
+
     private val _uiState = MutableStateFlow(SessionUiState())
     val uiState: StateFlow<SessionUiState> = _uiState.asStateFlow()
 
     fun restoreSession() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isCheckingSession = true, errorMessage = null) }
+            _uiState.update {
+                it.copy(
+                    isCheckingSession = true,
+                    errorMessage = null
+                )
+            }
+
             try {
-                val session = withContext(Dispatchers.IO) { repository.restoreSession() }
-                _uiState.update { it.copy(isCheckingSession = false, session = session) }
+                val session = withContext(Dispatchers.IO) {
+                    repository.restoreSession()
+                }
+
+                _uiState.update {
+                    it.copy(
+                        isCheckingSession = false,
+                        session = session
+                    )
+                }
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
-                _uiState.update { it.copy(isCheckingSession = false, session = null, errorMessage = exception.message) }
+                _uiState.update {
+                    it.copy(
+                        isCheckingSession = false,
+                        session = null,
+                        errorMessage = exception.message
+                    )
+                }
             }
         }
     }
 
-    /** Updates the in-memory authenticated session after a successful login. */
-    fun setAuthenticatedUser(name: String, email: String, role: String) {
+    fun setAuthenticatedUser(
+        name: String,
+        email: String,
+        role: String
+    ) {
         _uiState.update {
             it.copy(
                 isCheckingSession = false,
@@ -53,18 +82,37 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
     fun logout() {
         viewModelScope.launch {
             try {
-                withContext(Dispatchers.IO) { repository.clearSession() }
-                _uiState.update { it.copy(session = null, logoutCompleted = true, errorMessage = null) }
+                withContext(Dispatchers.IO) {
+                    repository.clearSession()
+                }
+
+                _uiState.update {
+                    it.copy(
+                        session = null,
+                        logoutCompleted = true,
+                        errorMessage = null
+                    )
+                }
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
-                _uiState.update { it.copy(logoutCompleted = false, errorMessage = exception.message ?: "Logout failed") }
+                _uiState.update {
+                    it.copy(
+                        logoutCompleted = false,
+                        errorMessage = exception.message ?: "Logout failed"
+                    )
+                }
             }
         }
     }
 
     fun onLogoutResultHandled() {
-        _uiState.update { it.copy(logoutCompleted = false, errorMessage = null) }
+        _uiState.update {
+            it.copy(
+                logoutCompleted = false,
+                errorMessage = null
+            )
+        }
     }
 
     fun markInitialNavigationReady() {

@@ -10,16 +10,9 @@ import retrofit2.converter.gson.GsonConverterFactory
 
 object RetrofitClient {
 
-    //for emulator
     private const val BASE_URL = "http://10.0.2.2:5000/"
 
-
-    //for real device
-
-    // private const val BASE_URL = "http://YOUR_COMPUTER_IP:5000/"
-
     fun create(context: Context): Retrofit {
-
         val tokenManager = TokenManager(context)
 
         val loggingInterceptor = HttpLoggingInterceptor().apply {
@@ -29,6 +22,7 @@ object RetrofitClient {
 
         val okHttpClient = OkHttpClient.Builder()
             .addInterceptor(AuthInterceptor(tokenManager))
+            .authenticator(TokenAuthenticator(tokenManager, BASE_URL))
             .addInterceptor(loggingInterceptor)
             .build()
 

@@ -38,15 +38,15 @@ function validateRegister(data = {}) {
     errors.push("Password must be at least 8 characters");
   }
 
-  if (!Number.isSafeInteger(data.age) || data.age <= 0 || data.age > 120) {
-    errors.push("Please enter a valid age");
+  if (!Number.isSafeInteger(data.age) || data.age < 10 || data.age > 100) {
+    errors.push("Age must be between 10 and 100");
   }
 
   if (
     typeof data.academicYear === "string" &&
-    data.academicYear.trim().length > 100
+    data.academicYear.trim().length > 50
   ) {
-    errors.push("Academic year must not exceed 100 characters");
+    errors.push("Academic year must not exceed 50 characters");
   }
 
   const maxLengths = {
@@ -82,7 +82,29 @@ function validateLogin(data = {}) {
   return errors;
 }
 
+
+function validateRefreshToken(data = {}) {
+  const errors = [];
+
+  if (
+    typeof data.refreshToken !== "string" ||
+    data.refreshToken.length < 40 ||
+    data.refreshToken.length > 100
+  ) {
+    errors.push("A valid refresh token is required");
+  }
+
+  return errors;
+}
+
+function validateLogout(data = {}) {
+  return validateRefreshToken(data);
+}
+
+
 module.exports = {
   validateRegister,
   validateLogin,
+  validateRefreshToken,
+  validateLogout,
 };

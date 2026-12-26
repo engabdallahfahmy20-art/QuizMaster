@@ -2,7 +2,13 @@ const express = require("express");
 
 const { authController } = require("./auth.module");
 
-const { validateRegister, validateLogin } = require("./auth.validation");
+const {
+  validateRegister,
+  validateLogin,
+  validateRefreshToken,
+  validateLogout,
+} = require("./auth.validation");
+const loginRateLimiter = require("../../middlewares/login-rate-limit.middleware");
 
 const router = express.Router();
 
@@ -51,12 +57,12 @@ const router = express.Router();
  *                 example: Password123
  *               age:
  *                 type: integer
- *                 minimum: 1
- *                 maximum: 120
+ *                 minimum: 10
+ *                 maximum: 100
  *                 example: 21
  *               academicYear:
  *                 type: string
- *                 maxLength: 100
+ *                 maxLength: 50
  *                 example: Third Year
  *               college:
  *                 type: string
@@ -227,6 +233,7 @@ router.post(
 
 router.post(
   "/login",
+  loginRateLimiter,
   (req, res, next) => {
     const errors = validateLogin(req.body);
 
@@ -241,5 +248,41 @@ router.post(
   },
   authController.login,
 );
+
+
+router.post(
+  "/refresh",
+  (req, res, next) => {
+    const errors = validateRefreshToken(req.body);
+
+    if (errors.length > 0) {
+      return res.status(400).json({
+        success: false,
+        errors,
+      });
+    }
+
+    next();
+  },
+  authController.refresh,
+);
+
+router.post(
+  "/logout",
+  (req, res, next) => {
+    const errors = validateLogout(req.body);
+
+    if (errors.length > 0) {
+      return res.status(400).json({
+        success: false,
+        errors,
+      });
+    }
+
+    next();
+  },
+  authController.logout,
+);
+
 
 module.exports = router;

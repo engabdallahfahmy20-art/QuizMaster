@@ -1,6 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 
+const env = require("./config/env");
 const apiRoutes = require("./routes");
 
 const dbTestRoutes = require("./modules/system/db-test.routes");
@@ -11,8 +12,24 @@ const { swaggerUi, swaggerSpec } = require("./config/swagger");
 
 const app = express();
 
-// Restore legacy HTTP middleware behavior.
-app.use(cors());
+// Trust only direct client connections.
+// Enable proxy trust only when a trusted reverse proxy is configured.
+app.set("trust proxy", false);
+
+// Allow browser requests only from explicitly configured origins.
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin) {
+        return callback(null, true);
+      }
+
+      return callback(null, env.corsOrigins.includes(origin));
+    },
+    optionsSuccessStatus: 204,
+  }),
+);
+
 app.use(express.json({ limit: "1mb" }));
 
 // API documentation

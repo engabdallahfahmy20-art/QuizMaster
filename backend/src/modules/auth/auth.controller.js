@@ -28,6 +28,7 @@ class AuthController {
       return res.status(200).json({
         message: "Login successful",
         token: result.token,
+        refreshToken: result.refreshToken,
         user: {
           userId: result.user.id,
           fullName: result.user.name,
@@ -35,6 +36,32 @@ class AuthController {
           role: result.user.role,
           isApproved: result.user.isApproved,
         },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  refresh = async (req, res, next) => {
+    try {
+      const result = await this.authService.refresh(req.body.refreshToken);
+
+      return res.status(200).json({
+        message: "Token refreshed successfully",
+        token: result.token,
+        refreshToken: result.refreshToken,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  logout = async (req, res, next) => {
+    try {
+      await this.authService.logout(req.body.refreshToken);
+
+      return res.status(200).json({
+        message: "Logout successful",
       });
     } catch (error) {
       next(error);

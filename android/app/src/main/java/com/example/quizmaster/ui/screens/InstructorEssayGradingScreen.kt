@@ -139,8 +139,9 @@ fun InstructorEssayGradingScreen(
                                     points.isFinite() &&
                                     points >= 0.0 &&
                                     points <= answer.MaxPoints &&
-                                    points * 100 == kotlin.math.round(points * 100)
-
+                                    kotlin.math.abs(
+                                        points * 100 - kotlin.math.round(points * 100)
+                                    ) < 1e-8
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = MaterialTheme.shapes.large,

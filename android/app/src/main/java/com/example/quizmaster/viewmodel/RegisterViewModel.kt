@@ -44,8 +44,26 @@ class RegisterViewModel(application: Application) : AndroidViewModel(application
         specialization: String, phoneNumber: String
     ) {
         val ageValue = age.toIntOrNull()
-        if (ageValue == null || ageValue <= 0) {
-            _uiState.update { it.copy(isLoading = false, errorMessage = "Please enter a valid age", successMessage = null) }
+
+        if (ageValue == null || ageValue !in 10..100) {
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    errorMessage = "Age must be between 10 and 100",
+                    successMessage = null
+                )
+            }
+            return
+        }
+
+        if (academicYear.length > 50) {
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    errorMessage = "Academic year must not exceed 50 characters",
+                    successMessage = null
+                )
+            }
             return
         }
         viewModelScope.launch {
