@@ -25,7 +25,14 @@ data class RegisterRequest(
 
 data class RegisterResponse(
     val message: String,
-    val userId: Int
+    val user: RegisterUserDto
+)
+
+data class RegisterUserDto(
+    val UserId: Int,
+    val FullName: String,
+    val Email: String,
+    val Role: String
 )
 
 data class LoginRequest(
@@ -598,6 +605,11 @@ interface ApiService {
 
     @PATCH("api/quizzes/{quizId}/publish")
     suspend fun publishQuiz(
+        @Path("quizId") quizId: Int
+    ): Response<ApiMessageResponse>
+
+    @DELETE("api/quizzes/{quizId}")
+    suspend fun deleteQuiz(
         @Path("quizId") quizId: Int
     ): Response<ApiMessageResponse>
 

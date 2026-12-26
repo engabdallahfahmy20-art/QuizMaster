@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.quizmaster.R
 import com.example.quizmaster.model.Quiz
+import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Delete
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -32,6 +34,7 @@ fun InstructorQuizzesScreen(
     isLoading: Boolean,
     onQuizClick: (Quiz) -> Unit,
     onManageQuestionsClick: (Quiz) -> Unit,
+    onDeleteQuiz: (Int) -> Unit,
     onBackClick: () -> Unit,
     onAddQuizClick: () -> Unit,
     onPublishQuiz: (Int) -> Unit,
@@ -497,6 +500,69 @@ fun InstructorQuizzesScreen(
                                     Spacer(modifier = Modifier.width(8.dp))
 
                                     Text(stringResource(R.string.manage_questions))
+                                }
+
+                                var showDeleteDialog by remember(quiz.QuizId) {
+                                    mutableStateOf(false)
+                                }
+
+                                OutlinedButton(
+                                    onClick = {
+                                        showDeleteDialog = true
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = MaterialTheme.colorScheme.error
+                                    )
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Delete,
+                                        contentDescription = null
+                                    )
+
+                                    Spacer(modifier = Modifier.width(8.dp))
+
+                                    Text("Delete Quiz")
+                                }
+
+                                if (showDeleteDialog) {
+                                    AlertDialog(
+                                        onDismissRequest = {
+                                            showDeleteDialog = false
+                                        },
+                                        title = {
+                                            Text("Delete Quiz?")
+                                        },
+                                        text = {
+                                            Text(
+                                                "Are you sure you want to delete \"${quiz.Title}\"? " +
+                                                        "This action cannot be undone."
+                                            )
+                                        },
+                                        confirmButton = {
+                                            TextButton(
+                                                onClick = {
+                                                    showDeleteDialog = false
+                                                    onDeleteQuiz(quiz.QuizId)
+                                                },
+                                                colors = ButtonDefaults.textButtonColors(
+                                                    contentColor = MaterialTheme.colorScheme.error
+                                                )
+                                            ) {
+                                                Text("Delete")
+                                            }
+                                        },
+                                        dismissButton = {
+                                            TextButton(
+                                                onClick = {
+                                                    showDeleteDialog = false
+                                                }
+                                            ) {
+                                                Text("Cancel")
+                                            }
+                                        }
+                                    )
                                 }
 
                                 Spacer(modifier = Modifier.height(10.dp))

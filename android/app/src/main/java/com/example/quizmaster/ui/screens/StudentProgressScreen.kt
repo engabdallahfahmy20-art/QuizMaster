@@ -40,31 +40,52 @@ fun StudentProgressScreen(
 ) {
     val colorScheme = MaterialTheme.colorScheme
 
+    // All attempts are retained for attempt-level statistics.
     val gradedResults = results.filter {
-        it.Score != null &&
+        !it.IsViolation &&
+                it.Score != null &&
                 it.TotalPoints > 0 &&
                 !it.GradingStatus.equals("Pending", ignoreCase = true)
     }
 
-    val averageScore = if (gradedResults.isNotEmpty()) {
-        gradedResults.map {
-            ((it.Score!! / it.TotalPoints) * 100.0).coerceIn(0.0, 100.0)
+// Latest attempt determines the current quiz outcome.
+    val latestResults = results
+        .groupBy { it.QuizId }
+        .values
+        .mapNotNull { attempts ->
+            attempts.maxByOrNull { it.AttemptId }
+        }
+
+    val latestGradedResults = latestResults.filter {
+        !it.IsViolation &&
+                it.Score != null &&
+                it.TotalPoints > 0 &&
+                !it.GradingStatus.equals("Pending", ignoreCase = true)
+    }
+
+    val averageScore = if (latestGradedResults.isNotEmpty()) {
+        latestGradedResults.map {
+            ((it.Score!! / it.TotalPoints) * 100.0)
+                .coerceIn(0.0, 100.0)
         }.average()
     } else {
         0.0
     }
 
-    val passedQuizzes = gradedResults
-        .filter { it.Score!! >= it.TotalPoints * 0.5 }
-        .map { it.QuizId }
-        .distinct()
-        .size
-
-    val pendingCount = results.count {
-        it.Score == null ||
-                it.GradingStatus.equals("Pending", ignoreCase = true)
+    val passedQuizzes = latestResults.count { result ->
+        !result.IsViolation &&
+                result.Score != null &&
+                result.TotalPoints > 0 &&
+                !result.GradingStatus.equals("Pending", ignoreCase = true) &&
+                result.Score >= result.TotalPoints * 0.5
     }
 
+    val pendingCount = results.count {
+        !it.IsViolation && (
+                it.Score == null ||
+                        it.GradingStatus.equals("Pending", ignoreCase = true)
+                )
+    }
     val violationCount = results.count {
         it.IsViolation
     }
@@ -91,7 +112,7 @@ fun StudentProgressScreen(
         }
     }
 
-    val averageText = if (gradedResults.isEmpty()) {
+    val averageText = if (latestGradedResults.isEmpty()) {
         "--"
     } else {
         String.format(Locale.US, "%.0f%%", averageScore)
@@ -377,7 +398,7 @@ fun StudentProgressScreen(
 
         // Motivation
         val motivation = when {
-            gradedResults.isEmpty() ->
+            latestGradedResults.isEmpty() ->
                 stringResource(R.string.complete_quiz_track_progress)
 
             averageScore >= 85 ->

@@ -1315,7 +1315,9 @@ fun AppNavigation(
                         currentScreen = AppScreen.InstructorEssaySubmissions
                         loadEssaySubmissions(quiz.QuizId)
                     },
-
+                    onDeleteQuiz = { quizId ->
+                        instructorViewModel.deleteQuiz(quizId)
+                    },
                     onManageQuestionsClick = { quiz ->
                         instructorViewModel.selectQuiz(CourseQuiz(
                             id = quiz.QuizId,

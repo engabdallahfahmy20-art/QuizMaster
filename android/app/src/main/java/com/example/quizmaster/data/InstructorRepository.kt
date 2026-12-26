@@ -16,6 +16,9 @@ class InstructorRepository(private val api: ApiService) {
     suspend fun gradeEssay(attemptId: Int, questionId: Int, points: Double) =
         api.gradeEssayAnswer(attemptId, questionId, GradeEssayRequest(points))
     suspend fun publishQuiz(quizId: Int) = api.publishQuiz(quizId)
+
+    suspend fun deleteQuiz(quizId: Int) = api.deleteQuiz(quizId)
+
     suspend fun questions(quizId: Int) = api.getInstructorQuestions(quizId)
     suspend fun deleteQuestion(questionId: Int) = api.deleteQuestion(questionId)
     suspend fun createQuestion(request: CreateQuestionRequest) = api.createQuestion(request)

@@ -76,49 +76,73 @@ fun StudentResultsScreen(
 ) {
     val colorScheme = MaterialTheme.colorScheme
 
+// Latest attempt determines the current status of each quiz.
+    val latestResults = results
+        .groupBy { it.QuizId }
+        .values
+        .mapNotNull { attempts ->
+            attempts.maxByOrNull { it.AttemptId }
+        }
+
+// Attempt-level metrics: retries are counted separately.
     val gradedResults = results.filter {
         getAttemptStatus(it) != AttemptStatus.PENDING &&
                 getAttemptStatus(it) != AttemptStatus.VIOLATION &&
                 it.TotalPoints > 0
     }
 
-    val averageScore = if (gradedResults.isNotEmpty()) {
-        gradedResults.map {
+// Latest graded result per quiz, for current performance.
+    val latestGradedResults = latestResults.filter {
+        getAttemptStatus(it) != AttemptStatus.PENDING &&
+                getAttemptStatus(it) != AttemptStatus.VIOLATION &&
+                it.TotalPoints > 0
+    }
+
+    val averageScore = if (latestGradedResults.isNotEmpty()) {
+        latestGradedResults.map {
             (it.Score!! / it.TotalPoints) * 100.0
         }.average()
     } else {
         0.0
     }
 
-    val passedCount = results.count {
+// Quiz-level counters: latest attempt only.
+    val passedCount = latestResults.count {
         getAttemptStatus(it) == AttemptStatus.PASSED
     }
 
-    val failedCount = results.count {
-        getAttemptStatus(it) == AttemptStatus.FAILED
+    val failedCount = latestResults.count {
+        getAttemptStatus(it) == AttemptStatus.FAILED ||
+                getAttemptStatus(it) == AttemptStatus.VIOLATION
     }
 
+// Pending is counted separately and never included in Failed.
     val pendingCount = results.count {
-        getAttemptStatus(it) == AttemptStatus.PENDING
+        !it.IsViolation &&
+                getAttemptStatus(it) == AttemptStatus.PENDING
     }
 
-    val filteredResults = results.filter { result ->
-        when (selectedFilter) {
-            "ALL" -> true
-            "PASSED" ->
-                getAttemptStatus(result) == AttemptStatus.PASSED
+    val filteredResults = when (selectedFilter) {
+        "ALL" -> results
 
-            "FAILED" ->
-                getAttemptStatus(result) == AttemptStatus.FAILED
-
-            "PENDING" ->
-                getAttemptStatus(result) == AttemptStatus.PENDING
-
-            "VIOLATION" ->
-                getAttemptStatus(result) == AttemptStatus.VIOLATION
-
-            else -> true
+        "PASSED" -> latestResults.filter {
+            getAttemptStatus(it) == AttemptStatus.PASSED
         }
+
+        "FAILED" -> latestResults.filter {
+            getAttemptStatus(it) == AttemptStatus.FAILED ||
+                    getAttemptStatus(it) == AttemptStatus.VIOLATION
+        }
+
+        "PENDING" -> latestResults.filter {
+            getAttemptStatus(it) == AttemptStatus.PENDING
+        }
+
+        "VIOLATION" -> latestResults.filter {
+            getAttemptStatus(it) == AttemptStatus.VIOLATION
+        }
+
+        else -> results
     }
 
     Scaffold(

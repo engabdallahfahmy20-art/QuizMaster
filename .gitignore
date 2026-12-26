@@ -27,3 +27,6 @@ Thumbs.db
 # Secrets
 *.keystore
 *.jks
+
+# Release APK
+/android/app/release/*.apk

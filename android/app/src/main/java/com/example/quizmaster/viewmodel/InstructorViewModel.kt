@@ -102,6 +102,37 @@ class InstructorViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    fun deleteQuiz(quizId: Int) {
+        viewModelScope.launch {
+            try {
+                val response = withContext(Dispatchers.IO) {
+                    repository.deleteQuiz(quizId)
+                }
+
+                if (response.isSuccessful) {
+                    _uiState.update { state ->
+                        state.copy(
+                            quizzes = state.quizzes.filterNot {
+                                it.QuizId == quizId
+                            },
+                            message = response.body()?.message
+                                ?: "Quiz deleted successfully"
+                        )
+                    }
+                } else {
+                    fail(
+                        response.errorBody()?.string()
+                            ?: "Failed to delete quiz"
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                fail("Connection error: ${e.message}")
+            }
+        }
+    }
+
     fun consumeQuizCreated() = _uiState.update { it.copy(quizCreated = false) }
 
     fun selectCourse(course: InstructorCourseDto?) =
