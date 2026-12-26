@@ -116,8 +116,8 @@ fun StudentResultsScreen(
                 getAttemptStatus(it) == AttemptStatus.VIOLATION
     }
 
-// Pending is counted separately and never included in Failed.
-    val pendingCount = results.count {
+// Pending is a quiz-level metric: only the latest attempt per quiz counts.
+    val pendingCount = latestResults.count {
         !it.IsViolation &&
                 getAttemptStatus(it) == AttemptStatus.PENDING
     }

@@ -80,7 +80,8 @@ fun StudentProgressScreen(
                 result.Score >= result.TotalPoints * 0.5
     }
 
-    val pendingCount = results.count {
+    // Pending is a quiz-level metric: only the latest attempt per quiz counts.
+    val pendingCount = latestResults.count {
         !it.IsViolation && (
                 it.Score == null ||
                         it.GradingStatus.equals("Pending", ignoreCase = true)
